@@ -1,0 +1,435 @@
+@model KitaShop.Models.ReturnRequest
+
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu đổi trả";
+
+    var maxRefundAmount = ViewBag.MaxRefundAmount != null
+        ? (decimal)ViewBag.MaxRefundAmount
+        : 0;
+
+    var products = ViewBag.Products as List<KitaShop.Models.Product>
+        ?? new List<KitaShop.Models.Product>();
+
+    var productVariants = ViewBag.ProductVariants as List<KitaShop.Models.ProductVariant>
+        ?? new List<KitaShop.Models.ProductVariant>();
+
+    var isRefundRequest = Model.RequestType == "Hoàn tiền";
+    var isExchangeRequest = Model.RequestType == "Đổi hàng";
+}
+
+<div class="admin-order-tabs mb-4">
+    <a asp-controller="AdminOrder"
+       asp-action="Index"
+       class="admin-order-tab">
+        Danh sách đơn hàng
+    </a>
+
+    <a asp-controller="AdminReturn"
+       asp-action="Index"
+       class="admin-order-tab active">
+        Yêu cầu đổi trả / hoàn tiền
+    </a>
+</div>
+
+<div class="admin-page-title-row">
+    <div>
+        <h2 class="admin-page-title">Chi tiết yêu cầu đổi trả</h2>
+        <p class="admin-page-subtitle">Mã yêu cầu #@Model.Id</p>
+    </div>
+
+    <a asp-controller="AdminReturn"
+       asp-action="Index"
+       class="btn-soft">
+        Quay lại
+    </a>
+</div>
+
+<div class="admin-card return-detail-admin">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <h5 class="return-detail-title">Thông tin yêu cầu</h5>
+
+            <div class="return-info-line">
+                <strong>Mã đơn:</strong>
+                <span>#@Model.OrderId</span>
+            </div>
+
+            <div class="return-info-line">
+                <strong>Khách hàng:</strong>
+                <span>@(Model.User?.FullName ?? Model.User?.Username ?? "Khách hàng")</span>
+            </div>
+
+            <div class="return-info-line">
+                <strong>Loại yêu cầu:</strong>
+                <span>@Model.RequestType</span>
+            </div>
+
+            <div class="return-info-line">
+                <strong>Lý do:</strong>
+                <span>@Model.Reason</span>
+            </div>
+
+            <div class="return-info-line">
+                <strong>Trạng thái:</strong>
+                <span class="return-status">@Model.Status</span>
+            </div>
+
+            <div class="return-info-line">
+                <strong>Ngày gửi:</strong>
+                <span>@Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+
+            <div class="mt-4">
+                <strong>Mô tả chi tiết:</strong>
+                <div class="return-description">
+                    @Model.Description
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ProofImage))
+            {
+                <div class="mt-4">
+                    <strong>Ảnh minh chứng:</strong>
+                    <div class="mt-2">
+                        <img src="/uploads/returns/@Model.ProofImage"
+                             class="return-proof-img"
+                             alt="Ảnh minh chứng" />
+                    </div>
+                </div>
+            }
+
+            @if (isExchangeRequest && Model.ExchangeProductId != null)
+            {
+                <hr class="my-4" />
+
+                <h5 class="return-detail-title">Thông tin đổi hàng đã xử lý</h5>
+
+                <div class="return-info-line">
+                    <strong>Sản phẩm đổi sang:</strong>
+                    <span>@Model.ExchangeProductName</span>
+                </div>
+
+                <div class="return-info-line">
+                    <strong>Phân loại:</strong>
+                    <span>
+                        @{
+                            var exchangeOptions = new List<string>();
+
+                            if (!string.IsNullOrWhiteSpace(Model.ExchangeSelectedColor))
+                            {
+                                exchangeOptions.Add("Màu: " + Model.ExchangeSelectedColor);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(Model.ExchangeSelectedWeight))
+                            {
+                                exchangeOptions.Add("Khối lượng: " + Model.ExchangeSelectedWeight);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(Model.ExchangeSelectedDimension))
+                            {
+                                exchangeOptions.Add("Kích thước: " + Model.ExchangeSelectedDimension);
+                            }
+                        }
+
+                        @(exchangeOptions.Any() ? string.Join(", ", exchangeOptions) : "Không có phân loại")
+                    </span>
+                </div>
+
+                <div class="return-info-line">
+                    <strong>Số lượng đổi:</strong>
+                    <span>@Model.ExchangeQuantity</span>
+                </div>
+
+                <div class="return-info-line">
+                    <strong>Chênh lệch tiền:</strong>
+                    <span>
+                        @(Model.ExchangePriceDifference?.ToString("N0") ?? "0")₫
+
+                        @if (Model.ExchangePriceDifference > 0)
+                        {
+                            <span class="text-danger ms-2">Khách cần thanh toán thêm</span>
+                        }
+                        else if (Model.ExchangePriceDifference < 0)
+                        {
+                            <span class="text-warning ms-2">Shop cần hoàn lại cho khách</span>
+                        }
+                        else
+                        {
+                            <span class="text-success ms-2">Không phát sinh chênh lệch</span>
+                        }
+                    </span>
+                </div>
+
+                @if (Model.ExchangeProcessedDate != null)
+                {
+                    <div class="return-info-line">
+                        <strong>Ngày xử lý đổi hàng:</strong>
+                        <span>@Model.ExchangeProcessedDate.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.ExchangeNote))
+                {
+                    <div class="mt-3">
+                        <strong>Ghi chú đổi hàng:</strong>
+                        <div class="return-description">
+                            @Model.ExchangeNote
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <h5 class="return-detail-title">Cập nhật xử lý</h5>
+
+            <form asp-controller="AdminReturn"
+                  asp-action="UpdateStatus"
+                  method="post"
+                  class="mt-3">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <div class="mb-3">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="Chờ xử lý" selected="@(Model.Status == "Chờ xử lý")">Chờ xử lý</option>
+                        <option value="Đã tiếp nhận" selected="@(Model.Status == "Đã tiếp nhận")">Đã tiếp nhận</option>
+                        <option value="Đã duyệt" selected="@(Model.Status == "Đã duyệt")">Đã duyệt</option>
+                        <option value="Từ chối" selected="@(Model.Status == "Từ chối")">Từ chối</option>
+                        <option value="Đã hoàn tất" selected="@(Model.Status == "Đã hoàn tất")">Đã hoàn tất</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú xử lý</label>
+                    <textarea name="adminNote"
+                              rows="5"
+                              class="form-control"
+                              placeholder="Nhập ghi chú phản hồi cho khách hàng...">@Model.AdminNote</textarea>
+                </div>
+
+                @if (isRefundRequest)
+                {
+                    <hr class="my-4" />
+
+                    <h5 class="return-detail-title">Thông tin hoàn tiền</h5>
+
+                    <div class="refund-customer-box mb-3">
+                        <div class="return-info-line">
+                            <strong>Ngân hàng:</strong>
+                            <span>@(string.IsNullOrWhiteSpace(Model.RefundBankName) ? "Chưa cung cấp" : Model.RefundBankName)</span>
+                        </div>
+
+                        <div class="return-info-line">
+                            <strong>Số tài khoản:</strong>
+                            <span>@(string.IsNullOrWhiteSpace(Model.RefundAccountNumber) ? "Chưa cung cấp" : Model.RefundAccountNumber)</span>
+                        </div>
+
+                        <div class="return-info-line">
+                            <strong>Chủ tài khoản:</strong>
+                            <span>@(string.IsNullOrWhiteSpace(Model.RefundAccountName) ? "Chưa cung cấp" : Model.RefundAccountName)</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Trạng thái hoàn tiền</label>
+                        <select name="refundStatus" class="form-select">
+                            <option value="Chưa hoàn tiền" selected="@(Model.RefundStatus == "Chưa hoàn tiền")">Chưa hoàn tiền</option>
+                            <option value="Đang hoàn tiền" selected="@(Model.RefundStatus == "Đang hoàn tiền")">Đang hoàn tiền</option>
+                            <option value="Đã hoàn tiền" selected="@(Model.RefundStatus == "Đã hoàn tiền")">Đã hoàn tiền</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Số tiền hoàn</label>
+
+                        <input name="refundAmount"
+                               value="@(Model.RefundAmount ?? maxRefundAmount)"
+                               type="number"
+                               min="0"
+                               max="@maxRefundAmount"
+                               class="form-control"
+                               placeholder="Nhập số tiền đã hoàn" />
+
+                        <div class="form-text">
+                            Số tiền hoàn tối đa:
+                            <strong>@maxRefundAmount.ToString("N0")₫</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Phương thức hoàn tiền</label>
+                        <input name="refundMethod"
+                               value="@Model.RefundMethod"
+                               class="form-control"
+                               placeholder="Ví dụ: Chuyển khoản ngân hàng" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mã giao dịch hoàn tiền</label>
+                        <input name="refundTransactionCode"
+                               value="@Model.RefundTransactionCode"
+                               class="form-control"
+                               placeholder="Nhập mã giao dịch sau khi chuyển khoản" />
+                    </div>
+
+                    @if (Model.RefundDate != null)
+                    {
+                        <div class="return-note">
+                            Đã hoàn tiền lúc:
+                            <strong>@Model.RefundDate.Value.ToString("dd/MM/yyyy HH:mm")</strong>
+                        </div>
+                    }
+                }
+
+                @if (isExchangeRequest)
+                {
+                    <hr class="my-4" />
+
+                    <h5 class="return-detail-title">Thông tin đổi hàng</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label">Sản phẩm đổi sang</label>
+                        <select name="exchangeProductId"
+                                id="exchangeProductId"
+                                class="form-select">
+                            <option value="">-- Chọn sản phẩm --</option>
+
+                            @foreach (var product in products)
+                            {
+                                <option value="@product.Id"
+                                        selected="@(Model.ExchangeProductId == product.Id)">
+                                    @product.Name - @product.Price.ToString("N0")₫
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Màu / phân loại đổi sang</label>
+                        <select name="exchangeProductVariantId"
+                                id="exchangeProductVariantId"
+                                class="form-select">
+                            <option value="">-- Không chọn biến thể --</option>
+
+                            @foreach (var variant in productVariants)
+                            {
+                                var variantParts = new List<string>();
+
+                                if (!string.IsNullOrWhiteSpace(variant.ColorName))
+                                {
+                                    variantParts.Add("Màu: " + variant.ColorName);
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(variant.WeightName))
+                                {
+                                    variantParts.Add("KL: " + variant.WeightName);
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(variant.DimensionName))
+                                {
+                                    variantParts.Add("Size: " + variant.DimensionName);
+                                }
+
+                                var variantLabel = variantParts.Any()
+                                    ? string.Join(" - ", variantParts)
+                                    : "Mặc định";
+
+                                <option value="@variant.Id"
+                                        data-product-id="@variant.ProductId"
+                                        selected="@(Model.ExchangeProductVariantId == variant.Id)">
+                                    @variantLabel - Tồn: @variant.Stock
+                                </option>
+                            }
+                        </select>
+
+                        <small class="text-muted">
+                            Nếu sản phẩm có màu/phân loại, nên chọn biến thể để trừ đúng tồn kho.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Số lượng đổi</label>
+                        <input type="number"
+                               name="exchangeQuantity"
+                               class="form-control"
+                               min="1"
+                               value="@(Model.ExchangeQuantity ?? 1)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú đổi hàng</label>
+                        <textarea name="exchangeNote"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Ví dụ: Đổi sang màu trắng, đã gửi lại hàng cho khách...">@Model.ExchangeNote</textarea>
+                    </div>
+
+                    @if (Model.ExchangePriceDifference != null)
+                    {
+                        <div class="alert alert-info">
+                            <strong>Chênh lệch tiền:</strong>
+                            @Model.ExchangePriceDifference.Value.ToString("N0")₫
+
+                            @if (Model.ExchangePriceDifference > 0)
+                            {
+                                <div>Khách cần thanh toán thêm.</div>
+                            }
+                            else if (Model.ExchangePriceDifference < 0)
+                            {
+                                <div>Shop cần hoàn lại phần chênh lệch cho khách.</div>
+                            }
+                            else
+                            {
+                                <div>Không phát sinh chênh lệch.</div>
+                            }
+                        </div>
+                    }
+                }
+
+                <button type="submit" class="btn-kita">
+                    Cập nhật trạng thái
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const productSelect = document.getElementById("exchangeProductId");
+            const variantSelect = document.getElementById("exchangeProductVariantId");
+
+            if (!productSelect || !variantSelect) {
+                return;
+            }
+
+            function filterVariants() {
+                const selectedProductId = productSelect.value;
+
+                Array.from(variantSelect.options).forEach(option => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const optionProductId = option.getAttribute("data-product-id");
+                    option.hidden = selectedProductId && optionProductId !== selectedProductId;
+                });
+
+                const selectedOption = variantSelect.options[variantSelect.selectedIndex];
+
+                if (selectedOption && selectedOption.hidden) {
+                    variantSelect.value = "";
+                }
+            }
+
+            productSelect.addEventListener("change", filterVariants);
+            filterVariants();
+        });
+    </script>
+}

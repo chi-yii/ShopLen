@@ -1,0 +1,343 @@
+@model IEnumerable<KitaShop.ViewModels.CartItemViewModel>
+@{
+    ViewData["Title"] = "Giỏ hàng";
+
+    var cartItems = Model?.ToList() ?? new List<KitaShop.ViewModels.CartItemViewModel>();
+    decimal total = cartItems.Sum(x => x.Price * x.Quantity);
+    int totalQuantity = cartItems.Sum(x => x.Quantity);
+}
+
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Giỏ hàng</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Giỏ hàng</div>
+        <h1 class="section-title">Sản phẩm bạn đã chọn</h1>
+        <div class="section-desc">Kiểm tra lại sản phẩm, số lượng và tổng tiền trước khi đặt hàng.</div>
+    </div>
+</div>
+@{
+    var username = Context.Session.GetString("Username");
+    var isLogin = !string.IsNullOrEmpty(username);
+}
+
+@if (!isLogin)
+{
+    <div class="cart-track-box">
+        <div>
+            <div class="cart-track-title">Bạn đã đặt hàng trước đó?</div>
+            <div class="cart-track-text">
+                Nhập mã đơn hàng và số điện thoại để kiểm tra trạng thái đơn.
+            </div>
+        </div>
+
+        <a asp-controller="Order"
+           asp-action="Track"
+           class="btn-soft cart-track-btn">
+            Tra cứu đơn hàng
+        </a>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="detail-card">
+            @if (cartItems.Any())
+            {
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <label class="d-flex align-items-center gap-2 fw-semibold mb-0">
+                        <input type="checkbox" id="selectAllCartItems" checked />
+                        <span>Chọn tất cả</span>
+                    </label>
+
+                    <div id="cartSelectedCountText" class="text-muted">
+                        Đã chọn @totalQuantity sản phẩm
+                    </div>
+                </div>
+
+                @foreach (var item in cartItems)
+                {
+                    var itemKey = $"{item.ProductId}|{item.SelectedColor ?? ""}|{item.SelectedWeight ?? ""}|{item.SelectedDimension ?? ""}";
+                    var subtotal = item.Price * item.Quantity;
+
+                    <div class="cart-item-row">
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="checkbox"
+                                   name="selectedKeys"
+                                   value="@itemKey"
+                                   form="checkoutSelectedForm"
+                                   class="cart-select-checkbox"
+                                   data-subtotal="@subtotal"
+                                   data-quantity="@item.Quantity"
+                                   checked />
+
+                            <div class="cart-item-left">
+                                <div class="cart-item-thumb-wrap">
+                                    <img src="@item.ImageUrl"
+                                         class="cart-item-thumb"
+                                         alt="@item.ProductName"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </div>
+
+                                <div class="cart-item-info">
+                                    <div class="cart-item-name">@item.ProductName</div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedColor))
+                                    {
+                                        <div class="cart-item-variant">Màu: @item.SelectedColor</div>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedWeight))
+                                    {
+                                        <div class="cart-item-variant">Trọng lượng: @item.SelectedWeight</div>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedDimension))
+                                    {
+                                        <div class="cart-item-variant">Kích thước: @item.SelectedDimension</div>
+                                    }
+
+                                    <div class="cart-item-price">@item.Price.ToString("N0")₫</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cart-item-right">
+                            <form asp-action="UpdateQuantity" method="post" class="cart-qty-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="selectedColor" value="@item.SelectedColor" />
+                                <input type="hidden" name="selectedWeight" value="@item.SelectedWeight" />
+                                <input type="hidden" name="selectedDimension" value="@item.SelectedDimension" />
+
+                                <input type="number"
+       name="quantity"
+       value="@item.Quantity"
+       min="1"
+       class="form-control cart-qty-input"
+       data-price="@item.Price" />
+                            </form>
+
+                            <div class="cart-item-subtotal js-item-subtotal">
+    @subtotal.ToString("N0")₫
+</div>
+
+                            <form asp-action="Remove" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="selectedColor" value="@item.SelectedColor" />
+                                <input type="hidden" name="selectedWeight" value="@item.SelectedWeight" />
+                                <input type="hidden" name="selectedDimension" value="@item.SelectedDimension" />
+
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">
+                                    Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+
+                <div class="cart-bottom-actions">
+                    <a asp-controller="Product" asp-action="Index" class="btn-soft">
+                        ← Tiếp tục mua sắm
+                    </a>
+
+                    <a asp-action="Clear" class="btn btn-outline-danger rounded-pill px-4">
+                        Xóa toàn bộ giỏ
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <div class="empty-state-icon">🛒</div>
+                    <h5 class="empty-state-title">Giỏ hàng đang trống</h5>
+                    <p class="empty-state-text">
+                        Bạn chưa thêm sản phẩm nào vào giỏ hàng. Hãy khám phá các mẫu len sợi và phụ kiện nổi bật của Kita Shop.
+                    </p>
+
+                    <div class="empty-state-actions">
+                        <a asp-controller="Home" asp-action="Index" class="btn-soft">Về trang chủ</a>
+                        <a asp-controller="Product" asp-action="Index" class="btn-kita">Tiếp tục mua sắm</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="summary-card cart-summary-sticky">
+            <h5 class="fw-bold mb-4">Tóm tắt đơn hàng</h5>
+
+            <div class="summary-line">
+               <span>Tổng số lượng đã chọn</span>
+                <strong id="summarySelectedQty">@totalQuantity</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Tạm tính</span>
+                <strong id="summarySelectedTotal">@total.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Phí vận chuyển</span>
+                <span>Tính ở bước đặt hàng</span>
+            </div>
+
+            <hr />
+
+            <div class="summary-line total-line">
+                <span>Tổng dự kiến</span>
+                <strong id="summarySelectedGrandTotal" class="price-new">@total.ToString("N0")₫</strong>
+            </div>
+
+            @if (cartItems.Any())
+            {
+                <form id="checkoutSelectedForm" asp-controller="Order" asp-action="CheckoutSelected" method="post" class="mt-3">
+                    @Html.AntiForgeryToken()
+                </form>
+
+                <button type="submit"
+                        form="checkoutSelectedForm"
+                        class="btn-kita w-100 text-center">
+                    Thanh toán sản phẩm đã chọn
+                </button>
+
+                <div id="checkoutSelectionWarning" class="text-danger small mt-2 d-none">
+                    Vui lòng chọn ít nhất một sản phẩm để thanh toán.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectAll = document.getElementById("selectAllCartItems");
+            const itemCheckboxes = Array.from(document.querySelectorAll(".cart-select-checkbox"));
+            const selectedQtyEl = document.getElementById("summarySelectedQty");
+            const selectedTotalEl = document.getElementById("summarySelectedTotal");
+            const selectedGrandTotalEl = document.getElementById("summarySelectedGrandTotal");
+            const selectedCountText = document.getElementById("cartSelectedCountText");
+            const checkoutForm = document.getElementById("checkoutSelectedForm");
+            const warningEl = document.getElementById("checkoutSelectionWarning");
+
+            function formatCurrency(value) {
+                return new Intl.NumberFormat("vi-VN").format(value) + "₫";
+            }
+
+            window.updateSelectionSummary = function () {
+                let totalQty = 0;
+                let totalMoney = 0;
+                let checkedCount = 0;
+
+                itemCheckboxes.forEach(cb => {
+                    if (cb.checked) {
+                        checkedCount++;
+                        totalQty += parseInt(cb.dataset.quantity || "0");
+                        totalMoney += parseFloat(cb.dataset.subtotal || "0");
+                    }
+                });
+
+                if (selectedQtyEl) selectedQtyEl.textContent = totalQty;
+                if (selectedTotalEl) selectedTotalEl.textContent = formatCurrency(totalMoney);
+                if (selectedGrandTotalEl) selectedGrandTotalEl.textContent = formatCurrency(totalMoney);
+
+                if (selectedCountText) {
+                   selectedCountText.textContent = checkedCount > 0
+    ? `Đã chọn ${checkedCount} loại sản phẩm`
+    : "Chưa chọn sản phẩm nào";
+                }
+
+                if (selectAll) {
+                    selectAll.checked = itemCheckboxes.length > 0 && itemCheckboxes.every(x => x.checked);
+                }
+
+                if (warningEl) {
+                    warningEl.classList.toggle("d-none", checkedCount > 0);
+                }
+            };
+
+            if (selectAll) {
+                selectAll.addEventListener("change", function () {
+                    itemCheckboxes.forEach(cb => cb.checked = this.checked);
+                    updateSelectionSummary();
+                });
+            }
+
+            itemCheckboxes.forEach(cb => {
+                cb.addEventListener("change", updateSelectionSummary);
+            });
+
+            if (checkoutForm) {
+                checkoutForm.addEventListener("submit", function (e) {
+                    const hasSelected = itemCheckboxes.some(cb => cb.checked);
+                    if (!hasSelected) {
+                        e.preventDefault();
+                        if (warningEl) warningEl.classList.remove("d-none");
+                    }
+                });
+            }
+
+            updateSelectionSummary();
+        });
+    </script>
+    <script>
+document.querySelectorAll(".cart-qty-form input[type='number']").forEach(input => {
+    input.addEventListener("change", async function () {
+        const form = this.closest("form");
+        const formData = new FormData(form);
+
+        const row = this.closest(".cart-item-row");
+        const checkbox = row?.querySelector(".cart-select-checkbox");
+        const subtotalEl = row?.querySelector(".js-item-subtotal");
+
+        const quantity = parseInt(this.value || "1");
+        const price = parseFloat(this.dataset.price || "0");
+        const subtotal = quantity * price;
+
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+                location.reload();
+                return;
+            }
+
+            if (checkbox) {
+                checkbox.dataset.quantity = quantity;
+                checkbox.dataset.subtotal = subtotal;
+            }
+
+            if (subtotalEl) {
+                subtotalEl.textContent = new Intl.NumberFormat("vi-VN").format(subtotal) + "₫";
+            }
+
+            if (typeof updateSelectionSummary === "function") {
+                updateSelectionSummary();
+            }
+
+        } catch (e) {
+            console.log(e);
+        }
+    });
+});
+</script>
+}

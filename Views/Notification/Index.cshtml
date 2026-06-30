@@ -1,0 +1,169 @@
+@model IEnumerable<KitaShop.Models.Notification>
+@{
+    ViewData["Title"] = "Thông báo của tôi";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Thông báo của tôi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Tài khoản</div>
+        <h1 class="section-title">Thông báo của tôi</h1>
+        <div class="section-desc">Cập nhật ưu đãi mới, hỗ trợ và các thông tin quan trọng từ shop.</div>
+    </div>
+
+    @if (Model.Any(x => !x.IsRead))
+    {
+        <form asp-action="MarkAllAsRead" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-kita-outline">Đánh dấu đã đọc tất cả</button>
+        </form>
+    }
+</div>
+
+<div class="detail-card">
+    @if (Model.Any())
+    {
+        <div class="notification-list">
+            @foreach (var item in Model)
+            {
+                <div class="notification-item @(item.IsRead ? "is-read" : "is-unread")">
+                    <div class="notification-icon">
+                        @if (item.Type == "Voucher")
+                        {
+                            <span>🎁</span>
+                        }
+                        else if (item.Type == "Order")
+                        {
+                            <span>📦</span>
+                        }
+                        else if (item.Type == "Support")
+                        {
+                            <span>💬</span>
+                        }
+                        else
+                        {
+                            <span>🔔</span>
+                        }
+                    </div>
+
+                    <div class="notification-content">
+                        <div class="notification-top">
+                            <h5 class="notification-title">@item.Title</h5>
+                            <span class="notification-time">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+
+                        <div class="notification-message">@item.Message</div>
+
+                        <div class="notification-actions">
+                            @if (!item.IsRead)
+                            {
+                                <form asp-action="MarkAsRead" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn-soft">
+                                        @(string.IsNullOrWhiteSpace(item.Link) ? "Đánh dấu đã đọc" : "Xem chi tiết")
+                                    </button>
+                                </form>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(item.Link))
+                            {
+                                <a href="@item.Link" class="btn-kita-outline">Mở liên kết</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">🔔</div>
+            <h5 class="empty-state-title">Chưa có thông báo nào</h5>
+            <p class="empty-state-text">Khi shop có ưu đãi hoặc cập nhật mới, bạn sẽ thấy tại đây.</p>
+        </div>
+    }
+</div>
+
+<style>
+    .notification-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .notification-item {
+        display: flex;
+        gap: 16px;
+        padding: 18px;
+        border: 1px solid #eadfd8;
+        border-radius: 18px;
+        background: #fff;
+    }
+
+    .notification-item.is-unread {
+        background: #fff8f4;
+        border-color: #d9b7aa;
+    }
+
+    .notification-item.is-read {
+        opacity: 0.9;
+    }
+
+    .notification-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: #f7efe9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+
+    .notification-content {
+        flex: 1;
+    }
+
+    .notification-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+
+    .notification-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: #3f312d;
+    }
+
+    .notification-time {
+        font-size: 13px;
+        color: #8b7a73;
+    }
+
+    .notification-message {
+        color: #5e4b45;
+        line-height: 1.7;
+        margin-bottom: 12px;
+    }
+
+    .notification-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+</style>

@@ -1,0 +1,894 @@
+@model KitaShop.Models.Product
+@{
+    ViewData["Title"] = "Thêm sản phẩm";
+
+    var productColors = ViewBag.ProductColors as List<KitaShop.Models.ProductColor> ?? new List<KitaShop.Models.ProductColor>();
+
+    if (!productColors.Any())
+    {
+        productColors.Add(new KitaShop.Models.ProductColor
+        {
+            ColorName = "",
+            PreviewImage = null,
+            SortOrder = 1,
+            ColorStock = 0
+        });
+    }
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị sản phẩm</div>
+        <h1 class="section-title">Thêm sản phẩm mới</h1>
+        <div class="section-desc">Nhập thông tin sản phẩm len sợi hoặc phụ kiện mới.</div>
+    </div>
+
+    <div>
+        <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "AdminProduct"))" class="btn-soft">
+    ← Quay lại danh sách
+</a>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="admin-validation-alert" id="adminValidationAlert">
+        <div class="admin-validation-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+
+        <div>
+            <div class="admin-validation-title">Vui lòng kiểm tra lại thông tin</div>
+            <div class="admin-validation-text">
+                Một số trường bắt buộc đang bị thiếu hoặc chưa đúng định dạng.
+            </div>
+        </div>
+    </div>
+}
+
+<div class="detail-card">
+    <form asp-action="Create"
+          method="post"
+          enctype="multipart/form-data"
+          class="js-loading-form"
+          id="productCreateForm">
+
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold">Tên sản phẩm</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Slug" class="form-label fw-semibold">Slug</label>
+                    <input asp-for="Slug" class="form-control" />
+                    <span asp-validation-for="Slug" class="text-danger"></span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Price" class="form-label fw-semibold">Giá bán</label>
+                        <input asp-for="Price" class="form-control" />
+                        <span asp-validation-for="Price" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="OldPrice" class="form-label fw-semibold">Giá cũ</label>
+                        <input asp-for="OldPrice" class="form-control" />
+                        <span asp-validation-for="OldPrice" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3 mt-3">
+                    <label asp-for="Description" class="form-label fw-semibold">Mô tả ngắn</label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Detail" class="form-label fw-semibold">Chi tiết sản phẩm</label>
+                    <textarea asp-for="Detail" class="form-control" rows="4"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Trọng lượng (cách nhau bằng dấu phẩy)</label>
+                    <input type="text"
+                           name="weights"
+                           value="@ViewBag.Weights"
+                           class="form-control"
+                           placeholder="Ví dụ: 50g, 100g, 200g" />
+                    <div class="form-text">Nhập các mức trọng lượng để khách lựa chọn.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Kích thước (cách nhau bằng dấu phẩy)</label>
+                    <input type="text"
+                           name="dimensions"
+                           value="@ViewBag.Dimensions"
+                           class="form-control"
+                           placeholder="Ví dụ: 2mm, 3mm, 5mm" />
+                    <div class="form-text">Nhập các kích thước để khách lựa chọn.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Specification" class="form-label fw-semibold">Thông số thêm</label>
+                    <textarea asp-for="Specification"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Ví dụ: chất liệu cotton, sợi mềm, ít xù..."></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Usage" class="form-label fw-semibold">Công dụng</label>
+                    <textarea asp-for="Usage" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Note" class="form-label fw-semibold">Lưu ý</label>
+                    <textarea asp-for="Note" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="admin-card">
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold">Danh mục</label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
+                            <option value="">-- Chọn danh mục --</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Stock" class="form-label fw-semibold">Tồn kho tổng</label>
+                     <input asp-for="Stock" type="hidden" value="0" />
+       
+
+<div class="form-text">
+    Tồn kho tổng được hệ thống tự động tính từ tồn kho các màu, trọng lượng và kích thước.
+    Muốn cập nhật số lượng, vui lòng vào trang Quản lý tồn kho.
+</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Status" class="form-label fw-semibold">Trạng thái</label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="Active">Hiển thị</option>
+                            <option value="Inactive">Ẩn</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ImageFolder" class="form-label fw-semibold">Thư mục ảnh</label>
+                        <input asp-for="ImageFolder"
+                               class="form-control"
+                               value="products"
+                               readonly />
+                        <div class="form-text">Hệ thống đang dùng thống nhất thư mục <b>products</b>.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ảnh đại diện</label>
+                        <input type="file"
+                               name="uploadImage"
+                               class="form-control"
+                               accept="image/*" />
+                        <div class="form-text">Ảnh đại diện upload từ máy. Ảnh này chưa tham gia album chọn màu trước khi lưu.</div>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input asp-for="IsFeatured" class="form-check-input" />
+                        <label asp-for="IsFeatured" class="form-check-label">Sản phẩm nổi bật</label>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input asp-for="IsNew" class="form-check-input" />
+                        <label asp-for="IsNew" class="form-check-label">Sản phẩm mới</label>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="IsSale" class="form-check-input" />
+                        <label asp-for="IsSale" class="form-check-label">Sản phẩm sale</label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ảnh phụ</label>
+
+                        <input type="hidden"
+                               id="subImagesInput"
+                               name="subImages"
+                               value="@ViewBag.SubImages" />
+
+                        <input type="file"
+                               id="subImageFilesInput"
+                               name="subImageFiles"
+                               class="form-control"
+                               accept="image/*"
+                               multiple />
+
+                        <div class="form-text">
+                            Có thể chọn nhiều ảnh cùng lúc từ máy tính. Giữ Ctrl hoặc Shift để chọn nhiều ảnh.
+                        </div>
+
+                        <div id="subImageFilePreview" class="admin-subimage-preview mt-3"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Màu sắc</label>
+                       <div class="form-text mb-3">
+    Chỉ nhập tên màu và ảnh đại diện cho từng màu. Số lượng tồn kho sẽ được cập nhật riêng tại trang Quản lý tồn kho.
+</div>
+                        <div id="colorRows">
+                            @for (int i = 0; i < productColors.Count; i++)
+                            {
+                                var currentPreviewImage = productColors[i].PreviewImage;
+
+                                <div class="color-row-admin mb-3">
+                                    <div class="admin-color-top">
+                                        <div>
+                                            <label class="form-label fw-semibold">Số màu</label>
+                                            <input type="number"
+                                                   name="colorOrders"
+                                                   value="@(productColors[i].SortOrder > 0 ? productColors[i].SortOrder : i + 1)"
+                                                   class="form-control color-mini-input"
+                                                   min="1"
+                                                   />
+                                        </div>
+
+                                        <div>
+                                            <label class="form-label fw-semibold">Tên màu</label>
+                                            <input type="text"
+                                                   name="colorNames"
+                                                   value="@productColors[i].ColorName"
+                                                   class="form-control"
+                                                   placeholder="Ví dụ: Hồng đất" />
+                                        </div>
+
+                                        <input type="hidden"
+       name="colorStocks"
+       value="0" />
+                                    </div>
+
+                                    <div class="admin-color-preview-wrap mt-3">
+                                        <label class="form-label fw-semibold">Ảnh màu đã chọn</label>
+
+                                        <input type="hidden"
+                                               name="colorImages"
+                                               class="color-image-input"
+                                               value="@currentPreviewImage" />
+
+                                        <div class="selected-color-image-box">
+                                            @if (!string.IsNullOrWhiteSpace(currentPreviewImage))
+                                            {
+                                                <img src="/products/@currentPreviewImage"
+                                                     class="selected-color-image-preview"
+                                                     alt="Ảnh màu"
+                                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                            }
+                                            else
+                                            {
+                                                <div class="selected-color-image-placeholder">Chưa chọn ảnh</div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3">
+                                        <label class="form-label fw-semibold">Chọn ảnh từ album</label>
+
+                                        <div class="color-image-picker"></div>
+
+                                        <div class="color-image-note">
+                                            Album gồm các ảnh phụ vừa chọn. Mỗi màu nên gắn 1 ảnh riêng để trang chi tiết đổi ảnh đúng theo màu.
+                                        </div>
+                                    </div>
+
+                                    <div class="color-row-actions mt-3">
+                                        <button type="button" class="btn btn-outline-danger remove-color-row">
+                                            Xóa màu
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <button type="button" id="addColorRow" class="btn-kita-outline mt-2">
+                            + Thêm màu
+                        </button>
+                    </div>
+
+                    
+                </div>
+            </div>
+            
+               </div>
+
+        <div class="admin-sticky-submit-bar">
+            <div class="admin-sticky-submit-inner">
+                <div>
+                    <div class="admin-sticky-submit-title">Lưu thay đổi sản phẩm</div>
+                    <div class="admin-sticky-submit-desc">
+                        Kiểm tra thông tin sản phẩm, màu sắc và hình ảnh trước khi lưu.
+                    </div>
+                </div>
+
+                <div class="admin-sticky-submit-actions">
+                    <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "AdminProduct"))"
+                       class="btn-kita-outline admin-sticky-cancel-btn">
+                        Hủy
+                    </a>
+
+                    <button type="submit"
+                            class="btn-kita admin-sticky-save-btn"
+                            data-loading-text="Đang lưu sản phẩm...">
+                        Lưu sản phẩm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("productCreateForm");
+
+        function showProductValidationToast(message) {
+            const oldToast = document.getElementById("productValidationToast");
+
+            if (oldToast) {
+                oldToast.remove();
+            }
+
+            const toast = document.createElement("div");
+            toast.id = "productValidationToast";
+            toast.className = "form-validation-toast";
+
+            toast.innerHTML = `
+                <div class="form-validation-toast-icon">
+                    <i class="bi bi-exclamation-lg"></i>
+                </div>
+
+                <div class="form-validation-toast-content">
+                    <div class="form-validation-toast-title">Thiếu thông tin sản phẩm</div>
+                    <div class="form-validation-toast-text">${message}</div>
+                </div>
+
+                <button type="button" class="form-validation-toast-close">×</button>
+            `;
+
+            document.body.appendChild(toast);
+
+            const closeBtn = toast.querySelector(".form-validation-toast-close");
+
+            if (closeBtn) {
+                closeBtn.addEventListener("click", function () {
+                    toast.remove();
+                });
+            }
+
+            setTimeout(function () {
+                if (toast && toast.parentElement) {
+                    toast.classList.add("hide-form-validation-toast");
+
+                    setTimeout(function () {
+                        if (toast && toast.parentElement) {
+                            toast.remove();
+                        }
+                    }, 250);
+                }
+            }, 3000);
+        }
+
+        function setFieldError(input, message) {
+            if (!input) return;
+
+            input.classList.add("input-validation-error");
+
+            const container = input.closest(".mb-3") || input.parentElement;
+            let errorSpan = null;
+
+            if (container) {
+                errorSpan = container.querySelector(".text-danger");
+            }
+
+            if (!errorSpan && container) {
+                errorSpan = document.createElement("span");
+                errorSpan.className = "text-danger field-validation-error";
+                container.appendChild(errorSpan);
+            }
+
+            if (errorSpan) {
+                errorSpan.textContent = message;
+            }
+        }
+
+        function clearFieldError(input) {
+            if (!input) return;
+
+            input.classList.remove("input-validation-error");
+
+            const container = input.closest(".mb-3") || input.parentElement;
+
+            if (container) {
+                const errorSpan = container.querySelector(".text-danger");
+
+                if (errorSpan) {
+                    errorSpan.textContent = "";
+                }
+            }
+        }
+
+        function validateCreateProductForm() {
+            if (!form) return true;
+
+            let isValid = true;
+            let firstInvalid = null;
+
+            const nameInput = form.querySelector('[name="Name"]');
+            const slugInput = form.querySelector('[name="Slug"]');
+            const priceInput = form.querySelector('[name="Price"]');
+            const oldPriceInput = form.querySelector('[name="OldPrice"]');
+            const descriptionInput = form.querySelector('[name="Description"]');
+            const categoryInput = form.querySelector('[name="CategoryId"]');
+
+            const requiredFields = [
+                {
+                    input: nameInput,
+                    message: "Vui lòng nhập tên sản phẩm."
+                },
+                {
+                    input: slugInput,
+                    message: "Vui lòng nhập slug."
+                },
+                {
+                    input: priceInput,
+                    message: "Vui lòng nhập giá bán."
+                },
+                {
+                    input: oldPriceInput,
+                    message: "Vui lòng nhập giá trị."
+                },
+                {
+                    input: descriptionInput,
+                    message: "Vui lòng nhập mô tả ngắn."
+                },
+                {
+                    input: categoryInput,
+                    message: "Vui lòng chọn danh mục."
+                }
+            ];
+
+            requiredFields.forEach(function (field) {
+                const input = field.input;
+
+                if (!input) return;
+
+                clearFieldError(input);
+
+                if (!input.value || input.value.trim() === "") {
+                    setFieldError(input, field.message);
+                    isValid = false;
+
+                    if (!firstInvalid) {
+                        firstInvalid = input;
+                    }
+                }
+            });
+
+            if (priceInput && priceInput.value && parseFloat(priceInput.value) <= 0) {
+                setFieldError(priceInput, "Giá bán phải lớn hơn 0.");
+                isValid = false;
+
+                if (!firstInvalid) {
+                    firstInvalid = priceInput;
+                }
+            }
+
+            if (oldPriceInput && oldPriceInput.value && parseFloat(oldPriceInput.value) < 0) {
+                setFieldError(oldPriceInput, "Giá cũ không được âm.");
+                isValid = false;
+
+                if (!firstInvalid) {
+                    firstInvalid = oldPriceInput;
+                }
+            }
+
+            if (!isValid && firstInvalid) {
+                firstInvalid.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                setTimeout(function () {
+                    firstInvalid.focus({ preventScroll: true });
+                }, 300);
+            }
+
+            return isValid;
+        }
+
+        if (form) {
+            form.addEventListener("submit", function (e) {
+                const isValid = validateCreateProductForm();
+
+                if (!isValid) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    showProductValidationToast("Vui lòng nhập đầy đủ thông tin bắt buộc trước khi lưu để tránh mất ảnh đã chọn.");
+
+                    form.querySelectorAll("button[type='submit'], input[type='submit']").forEach(function (btn) {
+                        btn.disabled = false;
+                        btn.classList.remove("is-loading");
+                    });
+
+                    return false;
+                }
+            }, true);
+
+            form.querySelectorAll("input, select, textarea").forEach(function (input) {
+                input.addEventListener("input", function () {
+                    if (this.value && this.value.trim() !== "") {
+                        clearFieldError(this);
+                    }
+                });
+
+                input.addEventListener("change", function () {
+                    if (this.value && this.value.trim() !== "") {
+                        clearFieldError(this);
+                    }
+                });
+            });
+        }
+    });
+</script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const colorRows = document.getElementById("colorRows");
+            const addColorRowBtn = document.getElementById("addColorRow");
+            const subImagesInput = document.getElementById("subImagesInput");
+            const subImageFilesInput = document.getElementById("subImageFilesInput");
+            const subImageFilePreview = document.getElementById("subImageFilePreview");
+
+            const uploadedSubImagePreviewMap = new Map();
+
+            function normalizeImageName(value) {
+                if (!value) return "";
+
+                let file = value.trim().replaceAll("\\", "/");
+
+                if (file.toLowerCase().startsWith("/products/")) {
+                    file = file.substring(10);
+                } else if (file.toLowerCase().startsWith("products/")) {
+                    file = file.substring(9);
+                }
+
+                return file.trim();
+            }
+
+            function getImagePreviewSrc(imageName) {
+                const normalizedName = normalizeImageName(imageName);
+
+                if (!normalizedName) {
+                    return "/images/no-image.png";
+                }
+
+                if (uploadedSubImagePreviewMap.has(normalizedName)) {
+                    return uploadedSubImagePreviewMap.get(normalizedName);
+                }
+
+                return `/products/${normalizedName}`;
+            }
+
+            function getAlbumImages() {
+                const result = [];
+
+                const raw = subImagesInput ? subImagesInput.value.trim() : "";
+
+                if (raw) {
+                    raw.split(",").forEach(x => {
+                        const file = normalizeImageName(x);
+
+                        if (file && !result.includes(file)) {
+                            result.push(file);
+                        }
+                    });
+                }
+
+                return result;
+            }
+
+            function setSelectedPreview(previewBox, fileName) {
+                if (!previewBox) return;
+
+                const normalizedName = normalizeImageName(fileName);
+
+                if (!normalizedName) {
+                    previewBox.innerHTML = `<div class="selected-color-image-placeholder">Chưa chọn ảnh</div>`;
+                    return;
+                }
+
+                const src = getImagePreviewSrc(normalizedName);
+
+                previewBox.innerHTML = `
+                    <img src="${src}"
+                         class="selected-color-image-preview"
+                         alt="Ảnh màu"
+                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                `;
+            }
+
+            function renderPickerForRow(row) {
+                const picker = row.querySelector(".color-image-picker");
+                const hiddenInput = row.querySelector(".color-image-input");
+                const previewBox = row.querySelector(".selected-color-image-box");
+
+                if (!picker || !hiddenInput || !previewBox) return;
+
+                const albumImages = getAlbumImages();
+                const selectedImage = normalizeImageName(hiddenInput.value);
+
+                picker.innerHTML = "";
+
+                if (!albumImages.length) {
+                    picker.innerHTML = `<div class="text-muted small">Chưa có ảnh trong album. Hãy chọn ảnh phụ trước.</div>`;
+                    setSelectedPreview(previewBox, selectedImage);
+                    return;
+                }
+
+                albumImages.forEach(fileName => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "album-thumb-btn";
+
+                    if (selectedImage === fileName) {
+                        btn.classList.add("active");
+                    }
+
+                    const imgSrc = getImagePreviewSrc(fileName);
+
+                    btn.innerHTML = `
+                        <img src="${imgSrc}"
+                             alt="${fileName}"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                    `;
+
+                    btn.addEventListener("click", function () {
+                        hiddenInput.value = fileName;
+
+                        row.querySelectorAll(".album-thumb-btn").forEach(x => x.classList.remove("active"));
+                        btn.classList.add("active");
+
+                        setSelectedPreview(previewBox, fileName);
+                    });
+
+                    picker.appendChild(btn);
+                });
+
+                const clearBtn = document.createElement("button");
+                clearBtn.type = "button";
+                clearBtn.className = "btn btn-sm btn-soft mt-2";
+                clearBtn.textContent = "Bỏ chọn ảnh";
+
+                clearBtn.addEventListener("click", function () {
+                    hiddenInput.value = "";
+                    row.querySelectorAll(".album-thumb-btn").forEach(x => x.classList.remove("active"));
+                    setSelectedPreview(previewBox, "");
+                });
+
+                picker.appendChild(clearBtn);
+
+                setSelectedPreview(previewBox, selectedImage);
+            }
+
+            function renderAllColorImagePickers() {
+                document.querySelectorAll(".color-row-admin").forEach(row => {
+                    renderPickerForRow(row);
+                });
+            }
+
+            function getNextColorOrder() {
+                if (!colorRows) return 1;
+
+                const orderInputs = colorRows.querySelectorAll('input[name="colorOrders"]');
+                let maxOrder = 0;
+
+                orderInputs.forEach(function (input) {
+                    const value = parseInt(input.value, 10);
+
+                    if (!isNaN(value) && value > maxOrder) {
+                        maxOrder = value;
+                    }
+                });
+
+                return maxOrder + 1;
+            }
+
+            function renumberColorOrders() {
+                if (!colorRows) return;
+
+                const rows = colorRows.querySelectorAll(".color-row-admin");
+
+                rows.forEach(function (row, index) {
+                    const orderInput = row.querySelector('input[name="colorOrders"]');
+
+                    if (orderInput) {
+                        orderInput.value = index + 1;
+                    }
+                });
+            }
+
+            function buildNewColorRowHtml() {
+                const nextOrder = getNextColorOrder();
+
+                return `
+                    <div class="color-row-admin mb-3">
+                        <div class="admin-color-top">
+                            <div>
+                                <label class="form-label fw-semibold">Số màu</label>
+                                <input type="number"
+                                       name="colorOrders"
+                                       value="${nextOrder}"
+                                       class="form-control color-mini-input"
+                                       min="1"
+                                        />
+                            </div>
+
+                            <div>
+                                <label class="form-label fw-semibold">Tên màu</label>
+                                <input type="text"
+                                       name="colorNames"
+                                       class="form-control"
+                                       placeholder="Ví dụ: Hồng đất" />
+                            </div>
+
+                            <input type="hidden" name="colorStocks" value="0" />
+                        </div>
+
+                        <div class="admin-color-preview-wrap mt-3">
+                            <label class="form-label fw-semibold">Ảnh màu đã chọn</label>
+
+                            <input type="hidden"
+                                   name="colorImages"
+                                   class="color-image-input"
+                                   value="" />
+
+                            <div class="selected-color-image-box">
+                                <div class="selected-color-image-placeholder">Chưa chọn ảnh</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label class="form-label fw-semibold">Chọn ảnh từ album</label>
+
+                            <div class="color-image-picker"></div>
+
+                            <div class="color-image-note">
+                                Album gồm các ảnh phụ vừa chọn. Mỗi màu nên gắn 1 ảnh riêng để trang chi tiết đổi ảnh đúng theo màu.
+                            </div>
+                        </div>
+
+                        <div class="color-row-actions mt-3">
+                            <button type="button" class="btn btn-outline-danger remove-color-row">
+                                Xóa màu
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (addColorRowBtn && colorRows) {
+                addColorRowBtn.addEventListener("click", function () {
+                    colorRows.insertAdjacentHTML("beforeend", buildNewColorRowHtml());
+
+                    const rows = colorRows.querySelectorAll(".color-row-admin");
+                    const lastRow = rows[rows.length - 1];
+
+                    if (lastRow) {
+                        renderPickerForRow(lastRow);
+                    }
+                });
+
+                colorRows.addEventListener("click", function (e) {
+                    const target = e.target;
+
+                    if (!(target instanceof HTMLElement)) return;
+
+                    if (target.classList.contains("remove-color-row")) {
+                        const rows = colorRows.querySelectorAll(".color-row-admin");
+                        const row = target.closest(".color-row-admin");
+
+                        if (!row) return;
+
+                        if (rows.length > 1) {
+                            row.remove();
+                            renumberColorOrders();
+                        } else {
+                            const colorOrderInput = row.querySelector('input[name="colorOrders"]');
+                            const colorNameInput = row.querySelector('input[name="colorNames"]');
+                            const colorStockInput = row.querySelector('input[name="colorStocks"]');
+                            const colorImageInput = row.querySelector('input[name="colorImages"]');
+                            const previewBox = row.querySelector(".selected-color-image-box");
+
+                            if (colorOrderInput) colorOrderInput.value = "1";
+                            if (colorNameInput) colorNameInput.value = "";
+                            if (colorStockInput) colorStockInput.value = "0";
+                            if (colorImageInput) colorImageInput.value = "";
+
+                            setSelectedPreview(previewBox, "");
+                            renderPickerForRow(row);
+                        }
+                    }
+                });
+            }
+
+            if (subImagesInput) {
+                subImagesInput.addEventListener("input", function () {
+                    renderAllColorImagePickers();
+                });
+            }
+
+            if (subImageFilesInput && subImagesInput) {
+                subImageFilesInput.addEventListener("change", function () {
+                    const files = Array.from(this.files || []);
+                    const currentImages = getAlbumImages();
+
+                    files.forEach(file => {
+                        const name = normalizeImageName(file.name);
+
+                        if (!name) return;
+
+                        uploadedSubImagePreviewMap.set(name, URL.createObjectURL(file));
+
+                        if (!currentImages.includes(name)) {
+                            currentImages.push(name);
+                        }
+                    });
+
+                    subImagesInput.value = currentImages.join(", ");
+
+                    if (subImageFilePreview) {
+                        subImageFilePreview.innerHTML = "";
+
+                        files.forEach(file => {
+                            const name = normalizeImageName(file.name);
+
+                            if (!name) return;
+
+                            const item = document.createElement("div");
+                            item.className = "admin-subimage-item";
+
+                            const img = document.createElement("img");
+                            img.src = getImagePreviewSrc(name);
+                            img.alt = file.name;
+
+                            const fileNameText = document.createElement("div");
+                            fileNameText.className = "admin-subimage-name";
+                            fileNameText.textContent = file.name;
+
+                            item.appendChild(img);
+                            item.appendChild(fileNameText);
+
+                            subImageFilePreview.appendChild(item);
+                        });
+                    }
+
+                    renderAllColorImagePickers();
+                });
+            }
+
+            renderAllColorImagePickers();
+        });
+    </script>
+}

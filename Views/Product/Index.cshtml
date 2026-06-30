@@ -1,0 +1,431 @@
+@model IEnumerable<KitaShop.Models.Product>
+
+@{
+    ViewData["Title"] = "Sản phẩm";
+
+    var categories = ViewBag.Categories as List<KitaShop.Models.Category> ?? new();
+
+    string keyword = ViewBag.Keyword ?? "";
+    int? categoryId = ViewBag.CategoryId as int?;
+    string categorySlug = ViewBag.CategorySlug ?? "";
+    string sortOrder = ViewBag.SortOrder ?? "";
+
+    bool? isSale = ViewBag.IsSale as bool?;
+    bool? isFeatured = ViewBag.IsFeatured as bool?;
+    bool? isNew = ViewBag.IsNew as bool?;
+    bool? inStock = ViewBag.InStock as bool?;
+
+    decimal? minPrice = ViewBag.MinPrice != null
+        ? Convert.ToDecimal(ViewBag.MinPrice)
+        : null;
+
+    decimal? maxPrice = ViewBag.MaxPrice != null
+        ? Convert.ToDecimal(ViewBag.MaxPrice)
+        : null;
+
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+    int totalItems = ViewBag.TotalItems != null ? (int)ViewBag.TotalItems : Model.Count();
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Sản phẩm</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <div class="filter-box mb-4">
+            <div class="filter-title">Bộ lọc sản phẩm</div>
+
+            <form method="get"
+                  asp-controller="Product"
+                  asp-action="Index"
+                  class="js-keep-scroll-form">
+
+                <div class="filter-group">
+    <label class="filter-title">Tìm kiếm</label>
+
+    <div class="filter-search-box">
+        <input type="text"
+               name="keyword"
+               value="@ViewBag.Keyword"
+               class="form-control"
+               placeholder="Nhập tên sản phẩm..." />
+
+        <button type="submit" class="filter-search-btn">
+            <i class="bi bi-search"></i>
+        </button>
+    </div>
+</div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Danh mục</label>
+                    <select name="categorySlug" class="form-select">
+                        <option value="">Tất cả sản phẩm</option>
+
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Slug" selected="@(categorySlug == c.Slug)">
+                                @c.Name
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Khoảng giá</label>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number"
+                                   name="minPrice"
+                                   value="@minPrice"
+                                   class="form-control"
+                                   placeholder="Từ" />
+                        </div>
+
+                        <div class="col-6">
+                            <input type="number"
+                                   name="maxPrice"
+                                   value="@maxPrice"
+                                   class="form-control"
+                                   placeholder="Đến" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tình trạng</label>
+
+                    <label class="filter-check">
+                        <input type="checkbox"
+                               name="inStock"
+                               value="true"
+                               checked="@(inStock == true)" />
+                        <span>Còn hàng</span>
+                    </label>
+
+                    <label class="filter-check">
+                        <input type="checkbox"
+                               name="isSale"
+                               value="true"
+                               checked="@(isSale == true)" />
+                        <span>Đang giảm giá</span>
+                    </label>
+
+                    <label class="filter-check">
+                        <input type="checkbox"
+                               name="isFeatured"
+                               value="true"
+                               checked="@(isFeatured == true)" />
+                        <span>Sản phẩm nổi bật</span>
+                    </label>
+
+                    <label class="filter-check">
+                        <input type="checkbox"
+                               name="isNew"
+                               value="true"
+                               checked="@(isNew == true)" />
+                        <span>Sản phẩm mới</span>
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Sắp xếp</label>
+
+                    <select name="sortOrder" class="form-select">
+                        <option value="" selected="@(string.IsNullOrWhiteSpace(sortOrder))">Mới nhất</option>
+                        <option value="price_asc" selected="@(sortOrder == "price_asc")">Giá tăng dần</option>
+                        <option value="price_desc" selected="@(sortOrder == "price_desc")">Giá giảm dần</option>
+                        <option value="name_asc" selected="@(sortOrder == "name_asc")">Tên A-Z</option>
+                        <option value="name_desc" selected="@(sortOrder == "name_desc")">Tên Z-A</option>
+                        <option value="rating" selected="@(sortOrder == "rating")">Đánh giá cao</option>
+                        <option value="stock_desc" selected="@(sortOrder == "stock_desc")">Tồn kho nhiều</option>
+                        <option value="oldest" selected="@(sortOrder == "oldest")">Cũ nhất</option>
+                    </select>
+                </div>
+
+                <div class="filter-action-buttons">
+    <button type="submit" class="btn-kita filter-submit-btn">
+        Lọc sản phẩm
+    </button>
+
+    <a asp-controller="Product"
+       asp-action="Index"
+       class="btn-soft filter-reset-btn">
+        Xóa bộ lọc
+    </a>
+</div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        <div class="section-heading mb-4">
+            <div>
+                <div class="section-eyebrow">Danh sách sản phẩm</div>
+                <h1 class="section-title">Len sợi và phụ kiện</h1>
+                <div class="section-desc">
+                    Tìm thấy @totalItems sản phẩm phù hợp.
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Any())
+        {
+            <div class="row g-4 product-grid-fix">
+                @foreach (var p in Model)
+                {
+                    var imagePath = "/" + p.ImageFolder + "/" + p.Image;
+
+                    var productDetailUrl = !string.IsNullOrWhiteSpace(p.Slug)
+                        ? Url.Action("Detail", "Product", new { slug = p.Slug })
+                        : Url.Action("DetailOld", "Product", new { id = p.Id });
+
+                    <div class="col-sm-6 col-xl-4 d-flex">
+                        <div class="product-card product-card-fixed w-100">
+                            <div class="product-thumb-wrap product-thumb-wrap-fixed">
+                                <a href="@productDetailUrl">
+                                    <img src="@imagePath"
+                                         class="product-thumb product-thumb-fixed"
+                                         alt="@p.Name"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </a>
+
+                                <button type="button"
+                                        class="product-wishlist-float js-wishlist-toggle"
+                                        data-product-id="@p.Id"
+                                        title="Thêm vào yêu thích">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+
+                                @if (p.IsSale || p.OldPrice > p.Price)
+                                {
+                                    <span class="product-badge">Sale</span>
+                                }
+                                else if (p.IsNew)
+                                {
+                                    <span class="product-badge">Mới</span>
+                                }
+                                else if (p.IsFeatured)
+                                {
+                                    <span class="product-badge">Hot</span>
+                                }
+                            </div>
+
+                            <div class="product-content product-content-fixed">
+                                <a href="@productDetailUrl"
+                                   class="product-title product-title-fixed text-decoration-none">
+                                    @p.Name
+                                </a>
+
+                                <div class="product-meta">
+                                    @if (p.Stock > 5)
+                                    {
+                                        <span>Kho: @p.Stock</span>
+                                    }
+                                    else if (p.Stock > 0)
+                                    {
+                                        <span class="text-warning">Sắp hết: @p.Stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger">Tạm hết hàng</span>
+                                    }
+
+                                    <span>| ⭐ @p.Rating (@p.ReviewCount)</span>
+                                </div>
+
+                                <div class="product-price">
+                                    <span class="price-new">@p.Price.ToString("N0")₫</span>
+
+                                    @if (p.OldPrice > p.Price)
+                                    {
+                                        <span class="price-old">@p.OldPrice.ToString("N0")₫</span>
+                                    }
+                                </div>
+
+                                <div class="product-actions mt-auto">
+                                    <a href="@productDetailUrl"
+                                       class="btn-soft flex-fill text-center">
+                                        Chi tiết
+                                    </a>
+
+                                    @if (p.Stock > 0)
+                                    {
+                                        <a href="@productDetailUrl"
+                                           class="btn-kita flex-fill text-center">
+                                            Chọn mua
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn-kita flex-fill text-center"
+                                                disabled>
+                                            Hết hàng
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="kita-pagination-wrap" aria-label="Product pagination">
+                    <ul class="kita-pagination">
+                        <li>
+                            @if (currentPage > 1)
+                            {
+                                <a class="kita-page-link kita-page-arrow js-keep-scroll-link"
+                                   asp-controller="Product"
+                                   asp-action="Index"
+                                   asp-route-page="@(currentPage - 1)"
+                                   asp-route-keyword="@keyword"
+                                   asp-route-categorySlug="@categorySlug"
+                                   asp-route-sortOrder="@sortOrder"
+                                   asp-route-isSale="@isSale"
+                                   asp-route-isFeatured="@isFeatured"
+                                   asp-route-isNew="@isNew"
+                                   asp-route-inStock="@inStock"
+                                   asp-route-minPrice="@minPrice"
+                                   asp-route-maxPrice="@maxPrice">
+                                    ‹
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="kita-page-link kita-page-arrow disabled">‹</span>
+                            }
+                        </li>
+
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            <li>
+                                <a class="kita-page-link js-keep-scroll-link @(currentPage == i ? "active" : "")"
+                                   asp-controller="Product"
+                                   asp-action="Index"
+                                   asp-route-page="@i"
+                                   asp-route-keyword="@keyword"
+                                   asp-route-categorySlug="@categorySlug"
+                                   asp-route-sortOrder="@sortOrder"
+                                   asp-route-isSale="@isSale"
+                                   asp-route-isFeatured="@isFeatured"
+                                   asp-route-isNew="@isNew"
+                                   asp-route-inStock="@inStock"
+                                   asp-route-minPrice="@minPrice"
+                                   asp-route-maxPrice="@maxPrice">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li>
+                            @if (currentPage < totalPages)
+                            {
+                                <a class="kita-page-link kita-page-arrow js-keep-scroll-link"
+                                   asp-controller="Product"
+                                   asp-action="Index"
+                                   asp-route-page="@(currentPage + 1)"
+                                   asp-route-keyword="@keyword"
+                                   asp-route-categorySlug="@categorySlug"
+                                   asp-route-sortOrder="@sortOrder"
+                                   asp-route-isSale="@isSale"
+                                   asp-route-isFeatured="@isFeatured"
+                                   asp-route-isNew="@isNew"
+                                   asp-route-inStock="@inStock"
+                                   asp-route-minPrice="@minPrice"
+                                   asp-route-maxPrice="@maxPrice">
+                                    ›
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="kita-page-link kita-page-arrow disabled">›</span>
+                            }
+                        </li>
+                    </ul>
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="filter-box mt-4 text-center">
+                <h5 class="fw-bold">Không tìm thấy sản phẩm phù hợp</h5>
+                <p class="text-muted mb-0">Hãy thử từ khóa khác hoặc chọn danh mục khác.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const key = "product-index-scroll-" + location.pathname + location.search;
+
+            const savedScroll = sessionStorage.getItem(key);
+            if (savedScroll !== null) {
+                window.scrollTo(0, parseInt(savedScroll, 10));
+                sessionStorage.removeItem(key);
+            }
+
+            document.querySelectorAll(".js-keep-scroll-form").forEach(form => {
+                form.addEventListener("submit", function () {
+                    sessionStorage.setItem(key, window.scrollY);
+                });
+            });
+
+           document.querySelectorAll(".js-keep-scroll-link").forEach(link => {
+    link.addEventListener("click", function () {
+        sessionStorage.setItem(key, window.scrollY);
+    });
+});
+        });
+    </script>
+
+    <script>
+        document.addEventListener("click", function (e) {
+            const btn = e.target.closest(".js-wishlist-toggle");
+            if (!btn) return;
+
+            const productId = btn.dataset.productId;
+
+            fetch(`/Wishlist/Toggle/${productId}`, {
+                method: "POST"
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) return;
+
+                const icon = btn.querySelector("i");
+
+                if (data.isAdded) {
+                    btn.classList.add("active");
+                    icon.className = "bi bi-heart-fill";
+                } else {
+                    btn.classList.remove("active");
+                    icon.className = "bi bi-heart";
+                }
+
+                const badge = document.querySelector(".wishlist-badge");
+
+                if (badge) {
+                    badge.textContent = data.count;
+
+                    if (data.count > 0) {
+                        badge.style.display = "inline-flex";
+                    } else {
+                        badge.style.display = "none";
+                    }
+                }
+            });
+        });
+    </script>
+}

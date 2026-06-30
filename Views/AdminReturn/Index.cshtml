@@ -1,0 +1,120 @@
+@model List<KitaShop.Models.ReturnRequest>
+
+@{
+    ViewData["Title"] = "Quản lý đổi trả / hoàn tiền";
+    var status = ViewBag.Status as string;
+}
+
+<div class="admin-page-title-row">
+    <div>
+        <h2 class="admin-page-title">Quản lý đổi trả / hoàn tiền</h2>
+        <p class="admin-page-subtitle">Theo dõi và xử lý các yêu cầu sau mua của khách hàng.</p>
+    </div>
+</div>
+<div class="admin-order-tabs mb-4">
+    <a asp-controller="AdminOrder"
+       asp-action="Index"
+       class="admin-order-tab">
+        Danh sách đơn hàng
+    </a>
+
+    <a asp-controller="AdminReturn"
+       asp-action="Index"
+       class="admin-order-tab active">
+        Yêu cầu đổi trả / hoàn tiền
+    </a>
+</div>
+<div class="admin-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">Lọc trạng thái</label>
+            <select name="status" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Chờ xử lý" selected="@(status == "Chờ xử lý")">Chờ xử lý</option>
+                <option value="Đã tiếp nhận" selected="@(status == "Đã tiếp nhận")">Đã tiếp nhận</option>
+                <option value="Đã duyệt" selected="@(status == "Đã duyệt")">Đã duyệt</option>
+                <option value="Từ chối" selected="@(status == "Từ chối")">Từ chối</option>
+                <option value="Đã hoàn tất" selected="@(status == "Đã hoàn tất")">Đã hoàn tất</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn-kita">Lọc</button>
+        </div>
+    </form>
+</div>
+
+<div class="admin-card">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table align-middle admin-table">
+                <thead>
+    <tr>
+        <th>Mã YC</th>
+        <th>Mã đơn</th>
+        <th>Khách hàng</th>
+        <th>Loại</th>
+        <th>Lý do</th>
+        <th>Trạng thái YC</th>
+        <th>Hoàn tiền</th>
+        <th>Số tiền hoàn</th>
+        <th>Ngày gửi</th>
+        <th></th>
+    </tr>
+</thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+    <td>#@item.Id</td>
+    <td>#@item.OrderId</td>
+    <td>@(item.User?.FullName ?? item.User?.Username ?? "Khách hàng")</td>
+    <td>@item.RequestType</td>
+    <td>@item.Reason</td>
+
+    <td>
+        <span class="return-status">@item.Status</span>
+    </td>
+
+    <td>
+        <span class="return-status refund-status">
+            @item.RefundStatus
+        </span>
+    </td>
+
+    <td>
+        @if (item.RefundAmount != null && item.RefundAmount > 0)
+        {
+            <strong>@item.RefundAmount.Value.ToString("N0")₫</strong>
+        }
+        else
+        {
+            <span class="text-muted">Không có</span>
+        }
+    </td>
+
+    <td>@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+
+    <td class="text-end">
+        <a asp-controller="AdminReturn"
+           asp-action="Detail"
+           asp-route-id="@item.Id"
+           class="btn-soft">
+            Xem
+        </a>
+    </td>
+</tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state compact">
+            <div class="empty-state-icon">↩</div>
+            <h5 class="empty-state-title">Chưa có yêu cầu đổi trả</h5>
+        </div>
+    }
+</div>

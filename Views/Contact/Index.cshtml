@@ -1,0 +1,83 @@
+@model KitaShop.Models.Contact
+@{
+    ViewData["Title"] = "Liên hệ";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Liên hệ</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Liên hệ</div>
+        <h1 class="section-title">Kết nối với Kita Shop</h1>
+        <div class="section-desc">Gửi thắc mắc, góp ý hoặc yêu cầu hỗ trợ để shop phản hồi sớm nhất.</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="detail-card h-100">
+            <h5 class="detail-section-title mb-3">Thông tin cửa hàng</h5>
+            <p><strong>Hotline:</strong> 0337 054 195</p>
+            <p><strong>Email:</strong> thichoailo06@gmail.com</p>
+            <p><strong>Địa chỉ:</strong> Thanh Xuân, Hà Nội</p>
+
+            <div class="checkout-note-box mt-4">
+                <div>📌 Hỗ trợ tư vấn chọn len, phụ kiện và đơn hàng.</div>
+                <div>📌 Phản hồi trong giờ làm việc hoặc sớm nhất có thể.</div>
+            </div>
+
+            <iframe src="https://maps.google.com/maps?q=ha%20noi&t=&z=13&ie=UTF8&iwloc=&output=embed"
+                    class="map-frame mt-4"></iframe>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Gửi tin nhắn cho shop</h5>
+
+            <form asp-action="Index" method="post" class="js-loading-form">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold">Họ và tên</label>
+                    <input asp-for="Name" class="form-control checkout-input" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                    <input asp-for="Email" class="form-control checkout-input" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Message" class="form-label fw-semibold">Nội dung</label>
+                    <textarea asp-for="Message"
+                              class="form-control checkout-textarea"
+                              rows="6"
+                              placeholder="Nhập nội dung bạn muốn gửi cho shop..."></textarea>
+                    <span asp-validation-for="Message" class="text-danger"></span>
+                </div>
+
+                <button type="submit"
+                        class="btn-kita"
+                        data-loading-text="Đang gửi liên hệ...">
+                    Gửi liên hệ
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

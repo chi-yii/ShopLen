@@ -1,0 +1,283 @@
+@model KitaShop.ViewModels.OrderLookupViewModel
+
+@{
+    ViewData["Title"] = "Tra cứu đơn hàng";
+    var order = Model.Order;
+}
+
+<div class="order-track-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Tra cứu đơn hàng</li>
+        </ol>
+    </nav>
+
+    <div class="order-track-hero">
+        <div>
+            <div class="section-eyebrow">Kiểm tra đơn hàng</div>
+            <h1 class="section-title">Tra cứu trạng thái đơn hàng</h1>
+            <p class="section-desc">
+                Nhập mã đơn hàng và số điện thoại đã dùng khi đặt hàng để xem trạng thái xử lý, thanh toán và giao hàng.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="order-track-card">
+                <h4 class="order-track-card-title">Thông tin tra cứu</h4>
+
+                <form asp-action="Track" method="post" class="js-loading-form">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="OrderCode" class="form-label fw-semibold"></label>
+                        <input asp-for="OrderCode"
+                               class="form-control checkout-input"
+                               placeholder="Ví dụ: #12 hoặc 12" />
+                        <span asp-validation-for="OrderCode" class="text-danger validation-message"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Phone" class="form-label fw-semibold"></label>
+                        <input asp-for="Phone"
+                               class="form-control checkout-input"
+                               inputmode="numeric"
+                               maxlength="10"
+                               placeholder="Ví dụ: 0912345678"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                        <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+                    </div>
+
+                    <button type="submit"
+                            class="btn-kita w-100"
+                            data-loading-text="Đang tra cứu...">
+                        Tra cứu đơn hàng
+                    </button>
+                    <div class="text-center mt-3">
+    <a asp-controller="Contact"
+       asp-action="Index"
+       class="forgot-order-link">
+        Quên mã đơn? Liên hệ shop để được hỗ trợ
+    </a>
+</div>
+                </form>
+
+                <div class="order-track-note mt-4">
+                    <div>📌 Mã đơn là số hiển thị sau khi đặt hàng, ví dụ: <strong>#12</strong>.</div>
+                    <div>📌 Số điện thoại phải trùng với số đã nhập khi đặt hàng.</div>
+                    <div>📌 Nếu quên mã đơn, vui lòng liên hệ shop qua hotline hoặc mục Liên hệ để được hỗ trợ.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            @if (order == null)
+            {
+                <div class="order-track-empty">
+                    <div class="order-track-empty-icon">📦</div>
+                    <div class="order-track-empty-title">Chưa có thông tin đơn hàng</div>
+                    <div class="order-track-empty-text">
+                        Vui lòng nhập mã đơn hàng và số điện thoại để kiểm tra trạng thái đơn.
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="order-track-result">
+                    <div class="order-track-result-head">
+                        <div>
+                            <div class="order-track-label">Mã đơn hàng</div>
+                            <h3>#@order.Id</h3>
+                        </div>
+
+                        <span class="track-status status-@((order.OrderStatus ?? "").ToLower())">
+                            @GetOrderStatusText(order.OrderStatus)
+                        </span>
+                    </div>
+
+                    <div class="order-track-info-grid">
+                        <div class="order-track-info-item">
+                            <span>Khách hàng</span>
+                            <strong>@order.FullName</strong>
+                        </div>
+
+                        <div class="order-track-info-item">
+                            <span>Số điện thoại</span>
+                            <strong>@order.Phone</strong>
+                        </div>
+
+                        <div class="order-track-info-item">
+                            <span>Ngày đặt</span>
+                            <strong>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</strong>
+                        </div>
+
+                        <div class="order-track-info-item">
+                            <span>Thanh toán</span>
+                            <strong>@GetPaymentStatusText(order.PaymentStatus)</strong>
+                        </div>
+
+                        <div class="order-track-info-item">
+                            <span>Phương thức</span>
+                            <strong>@GetPaymentMethodText(order.PaymentMethod)</strong>
+                        </div>
+
+                        <div class="order-track-info-item">
+                            <span>Tổng tiền</span>
+                            <strong class="price-new">@order.TotalMoney.ToString("N0")₫</strong>
+                        </div>
+                    </div>
+
+                    <div class="order-track-address">
+                        <div class="order-track-label">Địa chỉ nhận hàng</div>
+                        <div>@order.Address</div>
+                    </div>
+
+                    <div class="order-progress">
+                        <div class="order-progress-step @(IsStepActive(order.OrderStatus, "Pending") ? "active" : "")">
+                            <div class="order-progress-dot">1</div>
+                            <div>Chờ xử lý</div>
+                        </div>
+
+                        <div class="order-progress-line"></div>
+
+                        <div class="order-progress-step @(IsStepActive(order.OrderStatus, "Confirmed") ? "active" : "")">
+                            <div class="order-progress-dot">2</div>
+                            <div>Đã xác nhận</div>
+                        </div>
+
+                        <div class="order-progress-line"></div>
+
+                        <div class="order-progress-step @(IsStepActive(order.OrderStatus, "Shipping") ? "active" : "")">
+                            <div class="order-progress-dot">3</div>
+                            <div>Đang giao</div>
+                        </div>
+
+                        <div class="order-progress-line"></div>
+
+                        <div class="order-progress-step @(IsStepActive(order.OrderStatus, "Completed") ? "active" : "")">
+                            <div class="order-progress-dot">4</div>
+                            <div>Hoàn thành</div>
+                        </div>
+                    </div>
+
+                    @if (order.OrderStatus == "Cancelled")
+                    {
+                        <div class="alert alert-danger rounded-4 mt-4">
+                            Đơn hàng này đã bị hủy.
+                            @if (!string.IsNullOrWhiteSpace(order.CancelReason))
+                            {
+                                <div>Lý do: @order.CancelReason</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="order-track-products mt-4">
+                        <h5>Sản phẩm trong đơn</h5>
+
+                        @foreach (var item in Model.OrderDetails)
+                        {
+                            var imagePath = string.IsNullOrWhiteSpace(item.ProductImage)
+                                ? "/images/no-image.png"
+                                : "/products/" + item.ProductImage;
+
+                            <div class="order-track-product-item">
+                                <img src="@imagePath"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+                                <div class="order-track-product-info">
+                                    <div class="order-track-product-name">@item.ProductName</div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedColor))
+                                    {
+                                        <div class="order-track-product-meta">Màu: @item.SelectedColor</div>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedWeight))
+                                    {
+                                        <div class="order-track-product-meta">Trọng lượng: @item.SelectedWeight</div>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(item.SelectedDimension))
+                                    {
+                                        <div class="order-track-product-meta">Kích thước: @item.SelectedDimension</div>
+                                    }
+
+                                    <div class="order-track-product-meta">
+                                        Số lượng: @item.Quantity
+                                    </div>
+                                </div>
+
+                                <div class="order-track-product-price">
+                                    @((item.Price * item.Quantity).ToString("N0"))₫
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+@functions {
+    private string GetOrderStatusText(string? status)
+    {
+        return status switch
+        {
+            "Pending" => "Chờ xử lý",
+            "Confirmed" => "Đã xác nhận",
+            "Shipping" => "Đang giao",
+            "Completed" => "Hoàn thành",
+            "Cancelled" => "Đã hủy",
+            _ => status ?? "Không xác định"
+        };
+    }
+
+    private string GetPaymentStatusText(string? status)
+    {
+        return status switch
+        {
+            "Paid" => "Đã thanh toán",
+            "Unpaid" => "Chưa thanh toán",
+            "Refunded" => "Hoàn tiền",
+            _ => status ?? "Không xác định"
+        };
+    }
+
+    private string GetPaymentMethodText(string? method)
+    {
+        return method switch
+        {
+            "COD" => "Thanh toán khi nhận hàng",
+            "Banking" => "Chuyển khoản ngân hàng",
+            "Momo" => "Ví MoMo",
+            _ => method ?? "Không xác định"
+        };
+    }
+
+    private bool IsStepActive(string? currentStatus, string step)
+    {
+        var order = new List<string> { "Pending", "Confirmed", "Shipping", "Completed" };
+
+        if (currentStatus == "Cancelled")
+        {
+            return false;
+        }
+
+        int currentIndex = order.IndexOf(currentStatus ?? "");
+        int stepIndex = order.IndexOf(step);
+
+        return currentIndex >= stepIndex && stepIndex >= 0;
+    }
+}

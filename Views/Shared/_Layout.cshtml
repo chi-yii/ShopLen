@@ -1,0 +1,1009 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var username = Context.Session.GetString("Username");
+    var role = Context.Session.GetString("Role");
+
+    bool isAdmin = role == "Admin";
+    bool isStaff = role == "Staff";
+    bool isUser = role == "User";
+    bool isLogin = !string.IsNullOrEmpty(username);
+
+    var cartCount = Context.Session.GetInt32("CartCount") ?? 0;
+    var wishlistCount = Context.Session.GetInt32("WishlistCount") ?? 0;
+
+    var successMessage = TempData["Success"]?.ToString();
+    var errorMessage = TempData["Error"]?.ToString();
+
+    var toastMessage = !string.IsNullOrWhiteSpace(successMessage)
+        ? successMessage
+        : errorMessage;
+
+    var toastType = !string.IsNullOrWhiteSpace(successMessage)
+        ? "success"
+        : "error";
+
+    var toastTitle = !string.IsNullOrWhiteSpace(successMessage)
+        ? "Thành công"
+        : "Thông báo";
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool isAdminArea = currentController.StartsWith("Admin");
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Kita Shop</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    
+
+    @if (isAdminArea)
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+
+<body class="@(isAdminArea ? "admin-body-pro" : "")">
+
+    @if (!string.IsNullOrWhiteSpace(toastMessage))
+    {
+        <div id="globalToastContainer" class="global-toast-container">
+            <div class="global-toast global-toast-@toastType" data-toast>
+                <div class="global-toast-icon-wrap">
+                    <div class="global-toast-icon">
+                        @if (toastType == "success")
+                        {
+                            <i class="bi bi-check-lg"></i>
+                        }
+                        else
+                        {
+                            <i class="bi bi-exclamation-lg"></i>
+                        }
+                    </div>
+                </div>
+
+                <div class="global-toast-title">@toastTitle</div>
+
+                <div class="global-toast-message">
+                    @toastMessage
+                </div>
+
+                <button type="button"
+                        class="global-toast-close"
+                        onclick="closeToast(this)">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (isAdminArea && (isAdmin || isStaff))
+    {
+        <div class="admin-shell-pro">
+            <aside class="admin-sidebar-pro">
+                <a asp-controller="Admin" asp-action="Index" class="admin-brand-pro text-decoration-none">
+                    <div class="admin-brand-icon">🧶</div>
+                    <div>
+                        <div class="admin-brand-name">Kita Admin</div>
+                        <div class="admin-brand-sub">Quản trị hệ thống</div>
+                    </div>
+                </a>
+
+                <nav class="admin-menu-pro">
+                    <a asp-controller="Admin" asp-action="Index"
+                       class="admin-menu-item @(currentController == "Admin" ? "active" : "")">
+                        <i class="bi bi-grid-1x2"></i>
+                        <span>Dashboard</span>
+                    </a>
+
+                    <a asp-controller="AdminCategory" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminCategory" ? "active" : "")">
+                        <i class="bi bi-grid"></i>
+                        <span>Danh mục</span>
+                    </a>
+
+                    <a asp-controller="AdminProduct" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminProduct" ? "active" : "")">
+                        <i class="bi bi-box-seam"></i>
+                        <span>Sản phẩm</span>
+                    </a>
+
+                    <a asp-controller="AdminOrder" asp-action="Index"
+   class="admin-menu-item @((currentController == "AdminOrder" || currentController == "AdminReturn") ? "active" : "")">
+    <i class="bi bi-receipt"></i>
+    <span>Đơn hàng</span>
+</a>
+            
+
+                    <a asp-controller="AdminVoucher" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminVoucher" ? "active" : "")">
+                        <i class="bi bi-ticket-perforated"></i>
+                        <span>Khuyến mãi</span>
+                    </a>
+
+                    <a asp-controller="AdminUser" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminUser" ? "active" : "")">
+                        <i class="bi bi-people"></i>
+                        <span>Người dùng</span>
+                    </a>
+
+                    <a asp-controller="AdminContact" asp-action="Index"
+                       class="admin-menu-item @((currentController == "AdminContact" || currentController == "AdminNewsletter") ? "active" : "")">
+                        <i class="bi bi-envelope-paper"></i>
+                        <span>Liên hệ</span>
+                    </a>
+
+                    <a asp-controller="AdminSupport" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminSupport" ? "active" : "")">
+                        <i class="bi bi-headset"></i>
+                        <span>Hỗ trợ</span>
+                    </a>
+
+                    <a asp-controller="AdminNews" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminNews" ? "active" : "")">
+                        <i class="bi bi-newspaper"></i>
+                        <span>Tin tức</span>
+                    </a>
+
+                    <a asp-controller="AdminInventory" asp-action="Index"
+                       class="admin-menu-item @(currentController == "AdminInventory" ? "active" : "")">
+                        <i class="bi bi-boxes"></i>
+                        <span>Tồn kho</span>
+                    </a>
+                </nav>
+
+                <div class="admin-side-bottom">
+                    <a asp-controller="Home" asp-action="Index" class="admin-menu-item admin-side-link-alt">
+                        <i class="bi bi-house-door"></i>
+                        <span>Về trang shop</span>
+                    </a>
+
+                    <a asp-controller="Account" asp-action="Logout" class="admin-menu-item admin-side-link-alt text-danger">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Đăng xuất</span>
+                    </a>
+                </div>
+            </aside>
+
+            <div class="admin-main-pro">
+                <header class="admin-topbar-pro admin-topbar-pro-clean">
+                    <div>
+                        <div class="admin-topbar-title">
+                            @(string.IsNullOrWhiteSpace(ViewData["Title"]?.ToString()) ? "Kita Admin" : ViewData["Title"])
+                        </div>
+                        <div class="admin-topbar-sub">
+                            Quản lý hệ thống bán hàng len sợi và phụ kiện
+                        </div>
+                    </div>
+                </header>
+
+                <main class="admin-page-pro">
+                    <div class="admin-page-container">
+                        @RenderBody()
+                    </div>
+                </main>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="topbar">
+            <div class="container">
+                <div class="topbar-inner d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+                    <div>🧶 Kita Shop - Len sợi và phụ kiện handmade</div>
+                    <div>📞 Hotline: <b>0337 054 195</b> - 📍 Thanh Xuân, Hà Nội</div>
+                </div>
+            </div>
+        </div>
+
+        <header class="main-header">
+            <div class="container py-3">
+                <div class="row align-items-center g-3 header-stack">
+                    <div class="col-lg-3">
+                        <a asp-controller="Home" asp-action="Index" class="d-flex flex-column brand-center-mobile">
+                            <div class="brand-logo">🧶 Kita Shop</div>
+                            <div class="brand-sub">Len sợi - Phụ kiện - Handmade</div>
+                        </a>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="search-wrap mx-lg-auto position-relative">
+                            <form class="search-box-custom d-flex align-items-center"
+      action="/san-pham"
+      method="get">
+
+    <input type="hidden" name="searchMode" value="global" />
+
+    <input name="keyword"
+           class="form-control"
+           value="@ViewBag.Keyword"
+           placeholder="Tìm len sợi, phụ kiện, kim móc..." />
+
+    <button type="submit" class="search-btn">Tìm kiếm</button>
+</form>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="d-flex justify-content-lg-end align-items-center gap-2 gap-md-3 header-actions-mobile">
+
+                            @if (!isAdmin && !isStaff)
+                            {
+                                <a asp-controller="Wishlist"
+                                   asp-action="Index"
+                                   class="cart-btn"
+                                   title="Yêu thích">
+                                    <i class="bi bi-heart"></i>
+
+                                    @if (wishlistCount > 0)
+                                    {
+                                        <span class="cart-badge wishlist-badge">@wishlistCount</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="cart-badge wishlist-badge" style="display:none;">0</span>
+                                    }
+                                </a>
+
+                                <a asp-controller="Cart"
+                                   asp-action="Index"
+                                   class="cart-btn"
+                                   title="Giỏ hàng">
+                                    🛒
+                                    @if (cartCount > 0)
+                                    {
+                                        <span class="cart-badge">@cartCount</span>
+                                    }
+                                </a>
+                            }
+
+                            @if (isLogin)
+                            {
+                                <div class="dropdown user-dropdown-kita">
+                                    <button class="user-pill dropdown-toggle border-0"
+                                            type="button"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false">
+                                        👋 @username
+                                    </button>
+
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-4 account-menu-kita">
+                                        @if (isUser)
+                                        {
+                                           <li>
+    <a class="dropdown-item user-dropdown-link" asp-controller="Account" asp-action="Profile">
+        <span class="user-dropdown-left">
+            <span class="user-dropdown-icon"><i class="bi bi-person"></i></span>
+            <span>Hồ sơ của tôi</span>
+        </span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item user-dropdown-link" asp-controller="Order" asp-action="MyOrders">
+        <span class="user-dropdown-left">
+            <span class="user-dropdown-icon"><i class="bi bi-box-seam"></i></span>
+            <span>Đơn hàng của tôi</span>
+        </span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item user-dropdown-link" asp-controller="Voucher" asp-action="MyVouchers">
+        <span class="user-dropdown-left">
+            <span class="user-dropdown-icon"><i class="bi bi-ticket-perforated"></i></span>
+            <span>Kho mã của tôi</span>
+        </span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item user-dropdown-link" asp-controller="Notification" asp-action="Index">
+        <span class="user-dropdown-left">
+            <span class="user-dropdown-icon"><i class="bi bi-bell"></i></span>
+            <span>Thông báo của tôi</span>
+        </span>
+
+        <span class="user-dropdown-badge-wrap">
+            @await Component.InvokeAsync("NotificationBadge")
+        </span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item user-dropdown-link" asp-controller="Support" asp-action="Index">
+        <span class="user-dropdown-left">
+            <span class="user-dropdown-icon"><i class="bi bi-chat-dots"></i></span>
+            <span>Hỗ trợ của tôi</span>
+        </span>
+    </a>
+</li>
+                                        }
+
+                                        @if (isAdmin || isStaff)
+                                        {
+                                            <li>
+                                                <a class="dropdown-item text-danger" href="/Admin">
+                                                    ⚙️ Vào trang quản trị
+                                                </a>
+                                            </li>
+                                        }
+
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Đăng xuất</a></li>
+                                    </ul>
+                                </div>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="btn-kita">
+                                    👤 Đăng nhập
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="navbar navbar-expand-lg main-nav navbar-light">
+            <div class="container">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainMenu">
+                   <ul class="navbar-nav mx-auto align-items-lg-center kita-nav-menu">
+
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Home" asp-action="Index">
+            Trang chủ
+        </a>
+    </li>
+
+    <li class="nav-item kita-nav-dropdown">
+        <a class="nav-link" asp-controller="Product" asp-action="Yarn">
+            Len sợi <i class="bi bi-chevron-down"></i>
+        </a>
+
+        <div class="kita-dropdown-menu">
+            <a asp-controller="Product"
+               asp-action="Index"
+               asp-route-categorySlug="len-soi"
+               class="kita-dropdown-link">
+                Tất cả len sợi
+            </a>
+
+            <a asp-controller="Product"
+               asp-action="Index"
+               asp-route-categorySlug="len-soi"
+               asp-route-isNew="true"
+               class="kita-dropdown-link">
+                Len sợi mới
+            </a>
+
+            <div class="kita-dropdown-sub">
+                <a href="javascript:void(0)" class="kita-dropdown-link">
+                    Theo chất liệu <i class="bi bi-chevron-right"></i>
+                </a>
+
+                <div class="kita-submenu">
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="cotton">
+                        Len cotton
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="milk">
+                        Len milk
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="baby">
+                        Len baby
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="lông cừu">
+                        Len lông cừu
+                    </a>
+                </div>
+            </div>
+
+            <div class="kita-dropdown-sub">
+    <a href="javascript:void(0)" class="kita-dropdown-link">
+        Theo ứng dụng <i class="bi bi-chevron-right"></i>
+    </a>
+
+    <div class="kita-submenu">
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="len-soi"
+           asp-route-applicationSlug="dan-moc">
+            Len đan móc
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="len-soi"
+           asp-route-applicationSlug="moc-thu-bong">
+            Len móc thú bông
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="len-soi"
+           asp-route-applicationSlug="moc-tui">
+            Len móc túi
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="len-soi"
+           asp-route-applicationSlug="moc-hoa">
+            Len móc hoa
+        </a>
+    </div>
+</div>
+
+            <div class="kita-dropdown-sub">
+                <a href="javascript:void(0)" class="kita-dropdown-link">
+                    Theo thương hiệu <i class="bi bi-chevron-right"></i>
+                </a>
+
+                <div class="kita-submenu">
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="susan">
+                        SUSAN Family
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="baby yarn">
+                        Baby Yarn
+                    </a>
+                    <a asp-controller="Product" asp-action="Index" asp-route-categorySlug="len-soi" asp-route-keyword="milk cotton">
+                        Milk Cotton
+                    </a>
+                </div>
+            </div>
+        </div>
+    </li>
+
+    <li class="nav-item kita-nav-dropdown">
+    <a class="nav-link"
+       asp-controller="Product"
+       asp-action="Index"
+       asp-route-categorySlug="phu-kien-dan">
+        Phụ kiện <i class="bi bi-chevron-down"></i>
+    </a>
+
+    <div class="kita-dropdown-menu">
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="phu-kien-dan"
+           class="kita-dropdown-link">
+            Tất cả phụ kiện
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="kim-moc"
+           class="kita-dropdown-link">
+            Kim móc
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="dung-cu-dan-moc"
+           class="kita-dropdown-link">
+            Dụng cụ đan móc
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="moc-khoa-handmade"
+           class="kita-dropdown-link">
+            Móc khóa handmade
+        </a>
+    </div>
+</li>
+
+  <li class="nav-item kita-nav-dropdown">
+    <a class="nav-link"
+       asp-controller="Product"
+       asp-action="Index"
+       asp-route-categorySlug="do-handmade">
+        Đồ handmade <i class="bi bi-chevron-down"></i>
+    </a>
+
+    <div class="kita-dropdown-menu">
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="do-handmade"
+           class="kita-dropdown-link">
+            Tất cả đồ handmade
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="qua-tang-handmade"
+           class="kita-dropdown-link">
+            Quà tặng handmade
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="thu-bong-moc-khoa-len"
+           class="kita-dropdown-link">
+            Thú bông & móc khóa len
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="hoa-len-bo-hoa"
+           class="kita-dropdown-link">
+            Hoa len & bó hoa
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="thoi-trang-len"
+           class="kita-dropdown-link">
+            Mũ, túi & phụ kiện len
+        </a>
+
+        <a asp-controller="Product"
+           asp-action="Index"
+           asp-route-categorySlug="do-trang-tri-handmade"
+           class="kita-dropdown-link">
+            Đồ trang trí handmade
+        </a>
+    </div>
+</li>
+    <li class="nav-item kita-nav-dropdown">
+        <a class="nav-link" asp-controller="Voucher" asp-action="Index">
+            Khuyến mãi <i class="bi bi-chevron-down"></i>
+        </a>
+
+        <div class="kita-dropdown-menu">
+            <a asp-controller="Voucher"
+               asp-action="Index"
+               class="kita-dropdown-link">
+                Mã khuyến mãi
+            </a>
+
+            <a asp-controller="Product"
+               asp-action="Sale"
+               class="kita-dropdown-link">
+                Sản phẩm đang ưu đãi
+            </a>
+
+            <a asp-controller="Product"
+               asp-action="Index"
+               asp-route-isSale="true"
+               asp-route-inStock="true"
+               class="kita-dropdown-link">
+                Sale còn hàng
+            </a>
+        </div>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="News" asp-action="Index">
+            Tin tức
+        </a>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Contact" asp-action="Index">
+            Liên hệ
+        </a>
+    </li>
+
+    @if (isAdmin || isStaff)
+    {
+        <li class="nav-item">
+            <a class="nav-link text-danger" asp-controller="Admin" asp-action="Index">
+                Quản trị
+            </a>
+        </li>
+    }
+</ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="page-content">
+            <div class="container">
+                @RenderBody()
+            </div>
+        </main>
+
+        <footer class="site-footer-kita">
+            <div class="container">
+
+<div class="footer-service-strip">
+    <div class="footer-service-item">
+        <div class="footer-service-icon">
+            <i class="bi bi-truck"></i>
+        </div>
+        <div>
+            <div class="footer-service-title">Giao hàng nhanh</div>
+            <div class="footer-service-text">Hỗ trợ giao hàng toàn quốc, đóng gói cẩn thận.</div>
+        </div>
+    </div>
+
+    <div class="footer-service-item">
+        <div class="footer-service-icon">
+            <i class="bi bi-stars"></i>
+        </div>
+        <div>
+            <div class="footer-service-title">Nhiều mẫu len đẹp</div>
+            <div class="footer-service-text">Đa dạng len sợi, phụ kiện và sản phẩm handmade.</div>
+        </div>
+    </div>
+
+    <div class="footer-service-item">
+        <div class="footer-service-icon">
+            <i class="bi bi-chat-dots"></i>
+        </div>
+        <div>
+            <div class="footer-service-title">Tư vấn nhiệt tình</div>
+            <div class="footer-service-text">Hỗ trợ chọn sản phẩm phù hợp với nhu cầu.</div>
+        </div>
+    </div>
+</div>
+
+                <div class="footer-main-kita">
+                    <div class="row g-4">
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="footer-brand-name">🧶 Kita Shop</div>
+
+                            <p class="footer-desc-kita">
+                                Kita Shop chuyên cung cấp len sợi, phụ kiện đan móc và sản phẩm handmade,
+                                phù hợp cho cả người mới bắt đầu và người làm handmade chuyên nghiệp.
+                            </p>
+
+                            <div class="footer-contact-line">
+                                <i class="bi bi-shop"></i>
+                                <span><strong>Thương hiệu:</strong> Kita Shop</span>
+                            </div>
+
+                            <div class="footer-contact-line">
+                                <i class="bi bi-geo-alt"></i>
+                                <span><strong>Địa chỉ:</strong> Thanh Xuân, Hà Nội</span>
+                            </div>
+
+                            <div class="footer-contact-line">
+                                <i class="bi bi-telephone"></i>
+                                <span><strong>Hotline:</strong> 0858 868 066</span>
+                            </div>
+
+                            <div class="footer-contact-line">
+                                <i class="bi bi-envelope"></i>
+                                <span><strong>Email:</strong> thichoailo06@gmail.com</span>
+                            </div>
+
+                            <div class="footer-contact-line">
+                                <i class="bi bi-clock"></i>
+                                <span><strong>Giờ làm việc:</strong> 8:00 - 21:00 hằng ngày</span>
+                            </div>
+
+                            <div class="footer-social-kita">
+                                <a href="#" title="Facebook"><i class="bi bi-facebook"></i></a>
+                                <a href="#" title="Instagram"><i class="bi bi-instagram"></i></a>
+                                <a href="#" title="TikTok"><i class="bi bi-tiktok"></i></a>
+                                <a href="#" title="YouTube"><i class="bi bi-youtube"></i></a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-2 col-md-6">
+                            <h5 class="footer-title-kita">Liên kết nhanh</h5>
+
+                            <ul class="footer-link-list">
+                                <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                                <li><a asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                                <li><a asp-controller="Product" asp-action="Yarn">Len sợi</a></li>
+                                <li><a asp-controller="Product" asp-action="Accessory">Phụ kiện</a></li>
+                                <li><a asp-controller="Voucher" asp-action="Index">Khuyến mãi</a></li>
+                                <li><a asp-controller="News" asp-action="Index">Tin tức</a></li>
+                                <li><a asp-controller="Contact" asp-action="Index">Liên hệ</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <h5 class="footer-title-kita">Chính sách & pháp lý</h5>
+
+                            <ul class="footer-link-list">
+                                <li><a href="/chinh-sach-bao-mat">Chính sách bảo mật thông tin</a></li>
+                                <li><a href="/dieu-khoan-dich-vu">Điều khoản dịch vụ</a></li>
+                                <li><a href="/chinh-sach-doi-tra">Chính sách đổi trả / hoàn tiền</a></li>
+                                <li><a href="/chinh-sach-van-chuyen">Chính sách vận chuyển</a></li>
+                                <li><a href="/huong-dan-mua-hang">Hướng dẫn mua hàng</a></li>
+                                <li><a asp-controller="Support" asp-action="Index">Gửi yêu cầu hỗ trợ</a></li>
+                                <li><a asp-controller="Order" asp-action="MyOrders">Tra cứu đơn hàng</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="col-lg-3 col-md-6">
+                            <h5 class="footer-title-kita">Đăng ký nhận tin</h5>
+
+                            <p class="footer-desc-kita small">
+                                Nhận thông tin ưu đãi, sản phẩm mới và mẹo đan móc từ Kita Shop.
+                            </p>
+
+                            <form id="footerNewsletterForm"
+                                  method="post"
+                                  asp-controller="Newsletter"
+                                  asp-action="SubscribeAjax"
+                                  class="footer-newsletter-form">
+                                @Html.AntiForgeryToken()
+
+                                <input type="email"
+                                       id="footerNewsletterEmail"
+                                       name="email"
+                                       placeholder="Nhập email của bạn"
+                                       required />
+
+                                <button type="submit" id="footerNewsletterBtn">Đăng ký</button>
+                            </form>
+
+                            <div id="footerNewsletterMessage" class="footer-newsletter-message d-none"></div>
+
+                            <div class="footer-trust-list">
+                                <span><i class="bi bi-shield-check"></i> Bảo mật thông tin khách hàng</span>
+                                <span><i class="bi bi-credit-card"></i> Thanh toán an toàn</span>
+                            </div>
+
+                            <div class="footer-map-kita mt-3">
+                                <iframe src="https://maps.google.com/maps?q=Thanh%20Xu%C3%A2n%2C%20H%C3%A0%20N%E1%BB%99i&t=&z=13&ie=UTF8&iwloc=&output=embed"
+                                        loading="lazy"></iframe>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="footer-bottom-kita">
+                    <span>© @DateTime.Now.Year Kita Shop. All rights reserved.</span>
+                    <span>Website bán len sợi và phụ kiện handmade</span>
+                </div>
+            </div>
+        </footer>
+    }
+
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content custom-confirm-modal">
+                <div class="modal-body text-center p-4">
+                    <div class="confirm-icon-wrap mb-3">
+                        <div class="confirm-icon">
+                            ⚠️
+                        </div>
+                    </div>
+
+                    <h4 id="confirmTitle" class="confirm-title mb-2">Xác nhận thao tác</h4>
+                    <p id="confirmMessage" class="confirm-text mb-4">
+                        Bạn có chắc muốn tiếp tục thao tác này không?
+                    </p>
+
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <button type="button" class="btn-kita-outline px-4" data-bs-dismiss="modal">
+                            Hủy
+                        </button>
+                        <button type="button" class="btn-kita px-4" id="confirmOkBtn">
+                            OK
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function closeToast(button) {
+            const container = button.closest(".global-toast-container");
+            if (!container) return;
+
+            container.classList.add("hide-toast");
+
+            setTimeout(() => {
+                container.remove();
+            }, 250);
+        }
+
+        function showConfirm(options) {
+            const modalEl = document.getElementById("confirmModal");
+            const titleEl = document.getElementById("confirmTitle");
+            const messageEl = document.getElementById("confirmMessage");
+            const okBtn = document.getElementById("confirmOkBtn");
+            const iconEl = modalEl.querySelector(".confirm-icon");
+
+            const settings = {
+                title: options?.title || "Xác nhận thao tác",
+                message: options?.message || "Bạn có chắc muốn tiếp tục thao tác này không?",
+                onConfirm: options?.onConfirm || null,
+                type: options?.type || "warning",
+                okText: options?.okText || "OK"
+            };
+
+            titleEl.innerText = settings.title;
+            messageEl.innerText = settings.message;
+
+            iconEl.className = "confirm-icon";
+            let newOkBtnClass = "btn-kita px-4";
+
+            if (settings.type === "danger") {
+                iconEl.classList.add("confirm-icon-danger");
+                iconEl.innerText = "🗑️";
+                newOkBtnClass = "btn btn-danger rounded-pill px-4";
+            } else if (settings.type === "info") {
+                iconEl.classList.add("confirm-icon-info");
+                iconEl.innerText = "ℹ️";
+                newOkBtnClass = "btn btn-dark rounded-pill px-4";
+            } else {
+                iconEl.classList.add("confirm-icon-warning");
+                iconEl.innerText = "⚠️";
+            }
+
+            const newOkBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newOkBtn, okBtn);
+            newOkBtn.innerText = settings.okText;
+            newOkBtn.className = newOkBtnClass;
+
+            newOkBtn.addEventListener("click", function () {
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+
+                if (typeof settings.onConfirm === "function") {
+                    settings.onConfirm();
+                }
+            });
+
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const toastContainer = document.getElementById("globalToastContainer");
+
+            if (toastContainer) {
+                setTimeout(function () {
+                    toastContainer.classList.add("hide-toast");
+
+                    setTimeout(function () {
+                        if (toastContainer && toastContainer.parentElement) {
+                            toastContainer.remove();
+                        }
+                    }, 250);
+                }, 4000);
+            }
+
+            document.querySelectorAll("form.js-loading-form").forEach(function (form) {
+                form.addEventListener("submit", function () {
+                    const submitButtons = form.querySelectorAll("button[type='submit'], input[type='submit']");
+
+                    submitButtons.forEach(function (btn) {
+                        if (btn.dataset.loadingApplied === "true") return;
+
+                        btn.dataset.loadingApplied = "true";
+                        btn.disabled = true;
+                        btn.classList.add("is-loading");
+
+                        if (btn.tagName.toLowerCase() === "button") {
+                            const loadingText = btn.getAttribute("data-loading-text") || "Đang xử lý...";
+                            btn.innerHTML = `<span class="btn-loading-spinner"></span><span>${loadingText}</span>`;
+                        } else {
+                            btn.value = btn.getAttribute("data-loading-text") || "Đang xử lý...";
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("footerNewsletterForm");
+            const emailInput = document.getElementById("footerNewsletterEmail");
+            const messageBox = document.getElementById("footerNewsletterMessage");
+            const submitBtn = document.getElementById("footerNewsletterBtn");
+
+            if (!form || !emailInput || !messageBox || !submitBtn) return;
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(form);
+
+                submitBtn.disabled = true;
+                submitBtn.innerText = "Đang gửi...";
+
+                messageBox.classList.add("d-none");
+                messageBox.classList.remove("success", "error");
+                messageBox.innerText = "";
+
+                fetch(form.action, {
+                    method: "POST",
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    messageBox.classList.remove("d-none");
+
+                    if (data.success) {
+                        messageBox.classList.add("success");
+                        messageBox.innerText = data.message || "Đăng ký nhận tin thành công.";
+                        emailInput.value = "";
+                    } else {
+                        messageBox.classList.add("error");
+                        messageBox.innerText = data.message || "Không thể đăng ký nhận tin.";
+                    }
+                })
+                .catch(() => {
+                    messageBox.classList.remove("d-none");
+                    messageBox.classList.add("error");
+                    messageBox.innerText = "Có lỗi xảy ra. Vui lòng thử lại sau.";
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "Đăng ký";
+                });
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+    @if (isAdminArea)
+    {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const key = "admin-scroll-" + location.pathname + location.search;
+
+                const savedScroll = sessionStorage.getItem(key);
+                if (savedScroll !== null) {
+                    window.scrollTo(0, parseInt(savedScroll, 10));
+                    sessionStorage.removeItem(key);
+                }
+
+                function saveScrollPosition() {
+                    sessionStorage.setItem(key, window.scrollY);
+                }
+
+                document.querySelectorAll("form.js-loading-form").forEach(form => {
+                    form.addEventListener("submit", function () {
+                        saveScrollPosition();
+                    });
+                });
+
+                document.querySelectorAll(".js-keep-scroll-link").forEach(link => {
+                    link.addEventListener("click", function () {
+                        saveScrollPosition();
+                    });
+                });
+
+                document.addEventListener("click", function (e) {
+                    const btn = e.target.closest(".js-save-scroll");
+                    if (btn) {
+                        saveScrollPosition();
+                    }
+                });
+            });
+        </script>
+    }
+
+    @if (!(isAdmin || isStaff))
+    {
+        <partial name="_ChatWidget" />
+        <script src="~/js/chat-widget.js" asp-append-version="true"></script>
+    }
+
+</body>
+</html>

@@ -1,0 +1,254 @@
+@model KitaShop.Models.Product
+
+@{
+    ViewData["Title"] = "Chi tiết sản phẩm";
+
+    var imagePath = "/" + Model.ImageFolder + "/" + Model.Image;
+
+    var productImages = ViewBag.ProductImages as List<KitaShop.Models.ProductImage> ?? new();
+    var productColors = ViewBag.ProductColors as List<KitaShop.Models.ProductColor> ?? new();
+    var productWeights = ViewBag.ProductWeights as List<KitaShop.Models.ProductWeight> ?? new();
+    var productDimensions = ViewBag.ProductDimensions as List<KitaShop.Models.ProductDimension> ?? new();
+
+    string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminProduct") ?? "/AdminProduct";
+
+    string statusText = Model.Status == "Active" ? "Đang hiển thị" : "Tạm ẩn";
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị sản phẩm</div>
+        <h1 class="section-title">Chi tiết sản phẩm</h1>
+        <div class="section-desc">
+            Xem thông tin, hình ảnh, phân loại và mô tả chi tiết của sản phẩm.
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           asp-route-returnUrl="@returnUrl"
+           class="btn-kita">
+            Sửa sản phẩm
+        </a>
+
+        <a href="@returnUrl" class="btn-soft">
+            ← Quay lại danh sách
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 admin-product-detail-grid">
+    <div class="col-lg-5">
+        <div class="detail-card admin-product-gallery-card">
+            <div class="admin-product-main-image-wrap">
+                <img src="@imagePath"
+                     class="admin-product-main-image"
+                     alt="@Model.Name"
+                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+            </div>
+
+            @if (productImages.Any())
+            {
+                <div class="admin-product-sub-gallery">
+                    @foreach (var img in productImages.OrderBy(x => x.SortOrder))
+                    {
+                        <img src="/products/@img.Image"
+                             class="admin-product-sub-image"
+                             alt="Ảnh phụ sản phẩm"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="detail-card mb-4 admin-product-summary-card">
+            <div class="admin-product-title-row">
+                <div>
+                    <h1 class="admin-product-detail-title">@Model.Name</h1>
+                    <div class="admin-product-detail-slug">@Model.Slug</div>
+                </div>
+
+                <span class="admin-product-status-pill @(Model.Status == "Active" ? "is-active" : "is-hidden")">
+                    @statusText
+                </span>
+            </div>
+
+            <div class="admin-product-price-row">
+                <span class="price-new">@Model.Price.ToString("N0")₫</span>
+
+                @if (Model.OldPrice > Model.Price)
+                {
+                    <span class="price-old">@Model.OldPrice.ToString("N0")₫</span>
+                }
+            </div>
+
+            <div class="admin-product-info-grid">
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Danh mục</div>
+                    <div class="admin-product-info-value">
+                        @(Model.Category?.Name ?? "Chưa có danh mục")
+                    </div>
+                </div>
+
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Tồn kho tổng</div>
+                    <div class="admin-product-info-value">@Model.Stock</div>
+                </div>
+
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Nổi bật</div>
+                    <div class="admin-product-info-value">@(Model.IsFeatured ? "Có" : "Không")</div>
+                </div>
+
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Sản phẩm mới</div>
+                    <div class="admin-product-info-value">@(Model.IsNew ? "Có" : "Không")</div>
+                </div>
+
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Sale</div>
+                    <div class="admin-product-info-value">@(Model.IsSale ? "Có" : "Không")</div>
+                </div>
+
+                <div class="admin-product-info-item">
+                    <div class="admin-product-info-label">Đánh giá</div>
+                    <div class="admin-product-info-value">
+                        @Model.Rating.ToString("0.00") / 5 (@Model.ReviewCount lượt)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-card mb-4">
+            <h5 class="admin-product-card-title">Nội dung sản phẩm</h5>
+
+            <div class="admin-product-content-block">
+                <div class="admin-product-content-label">Mô tả ngắn</div>
+                <div class="admin-product-text">
+                    @(string.IsNullOrWhiteSpace(Model.Description) ? "Chưa có mô tả ngắn." : Model.Description)
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Detail))
+            {
+                <div class="admin-product-content-block">
+                    <div class="admin-product-content-label">Chi tiết sản phẩm</div>
+                    <div class="admin-product-text admin-product-long-text">
+                        @Model.Detail
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Specification))
+            {
+                <div class="admin-product-content-block">
+                    <div class="admin-product-content-label">Thông số thêm</div>
+                    <div class="admin-product-text admin-product-long-text">
+                        @Model.Specification
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Usage))
+            {
+                <div class="admin-product-content-block">
+                    <div class="admin-product-content-label">Công dụng</div>
+                    <div class="admin-product-text admin-product-long-text">
+                        @Model.Usage
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Note))
+            {
+                <div class="admin-product-content-block mb-0">
+                    <div class="admin-product-content-label">Lưu ý</div>
+                    <div class="admin-product-text admin-product-long-text">
+                        @Model.Note
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (productColors.Any() || productWeights.Any() || productDimensions.Any())
+        {
+            <div class="detail-card">
+                <h5 class="admin-product-card-title">Phân loại sản phẩm</h5>
+
+                @if (productColors.Any())
+                {
+                    <div class="admin-product-content-block">
+                        <div class="admin-product-content-label">Màu sắc</div>
+
+                        <div class="admin-color-grid">
+                            @foreach (var color in productColors.OrderBy(x => x.SortOrder))
+                            {
+                                var previewImage = string.IsNullOrWhiteSpace(color.PreviewImage)
+                                    ? null
+                                    : "/products/" + color.PreviewImage;
+
+                                <div class="admin-color-card">
+                                    <div class="admin-color-card-head">
+                                        <div>
+                                            <div class="admin-color-name">@color.ColorName</div>
+                                            <div class="admin-color-stock">Tồn màu: @color.ColorStock</div>
+                                        </div>
+
+                                        <span class="admin-color-order">
+                                            #@(color.SortOrder > 0 ? color.SortOrder.ToString("00") : "--")
+                                        </span>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(previewImage))
+                                    {
+                                        <img src="@previewImage"
+                                             alt="@color.ColorName"
+                                             class="admin-color-preview"
+                                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                    }
+                                    else
+                                    {
+                                        <div class="admin-color-no-image">
+                                            Chưa gắn ảnh màu
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (productWeights.Any())
+                {
+                    <div class="admin-product-content-block">
+                        <div class="admin-product-content-label">Trọng lượng</div>
+
+                        <div class="admin-product-chip-list">
+                            @foreach (var weight in productWeights.OrderBy(x => x.SortOrder))
+                            {
+                                <span class="admin-product-chip">@weight.WeightValue</span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (productDimensions.Any())
+                {
+                    <div class="admin-product-content-block mb-0">
+                        <div class="admin-product-content-label">Kích thước</div>
+
+                        <div class="admin-product-chip-list">
+                            @foreach (var dimension in productDimensions.OrderBy(x => x.SortOrder))
+                            {
+                                <span class="admin-product-chip">@dimension.DimensionValue</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

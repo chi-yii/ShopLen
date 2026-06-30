@@ -1,0 +1,56 @@
+@model KitaShop.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Đăng nhập</li>
+    </ol>
+</nav>
+
+<div class="login-page-wrap">
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <div class="section-eyebrow">Tài khoản</div>
+            <h1 class="section-title mb-2">Đăng nhập</h1>
+            <div class="section-desc">Đăng nhập để theo dõi đơn hàng và sử dụng các chức năng quản trị.</div>
+        </div>
+
+        <form asp-action="Login" method="post" class="js-loading-form">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+            <div class="mb-3">
+                <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                <input asp-for="Username" class="form-control checkout-input" />
+                <span asp-validation-for="Username" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                <input asp-for="Password" class="form-control checkout-input" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit"
+                    class="btn-kita w-100 login-btn-submit"
+                    data-loading-text="Đang đăng nhập...">
+                Đăng nhập
+            </button>
+
+            <div class="login-extra-links">
+                <a asp-controller="Account" asp-action="Register">Đăng ký tài khoản</a>
+                <a asp-controller="Account" asp-action="ForgotPassword">Quên mật khẩu?</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

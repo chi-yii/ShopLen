@@ -1,0 +1,762 @@
+@model KitaShop.ViewModels.CreateStaffViewModel
+@{
+    ViewData["Title"] = "Thêm tài khoản";
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="AdminUser" asp-action="Index">Quản lý người dùng</a>
+            </li>
+            <li class="breadcrumb-item active">Thêm tài khoản</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị người dùng</div>
+            <h1 class="admin-manage-title">Tạo tài khoản mới</h1>
+            <p class="admin-manage-desc">
+                Tạo tài khoản khách hàng, nhân viên hoặc quản trị viên trong hệ thống.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+            <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "AdminUser"))"
+               class="btn-kita-outline admin-reset-btn">
+                ← Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="admin-validation-alert mt-3" id="adminValidationAlert">
+            <div class="admin-validation-icon">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+
+            <div>
+                <div class="admin-validation-title">Vui lòng kiểm tra lại thông tin</div>
+                <div class="admin-validation-text">
+                    Một số trường bắt buộc đang bị thiếu hoặc chưa đúng định dạng.
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Thông tin tài khoản</div>
+
+        <form asp-action="CreateStaff"
+      method="post"
+      class="js-loading-form"
+      id="staffCreateForm"
+      autocomplete="off"
+      novalidate>
+            @Html.AntiForgeryToken()
+
+<input type="text"
+       name="fake_username"
+       autocomplete="username"
+       tabindex="-1"
+       aria-hidden="true"
+       style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+
+<input type="password"
+       name="fake_password"
+       autocomplete="current-password"
+       tabindex="-1"
+       aria-hidden="true"
+       style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" />
+
+            <input type="hidden"
+                   name="returnUrl"
+                   value="@ViewBag.ReturnUrl" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                  <input asp-for="Username"
+       class="form-control checkout-input"
+       placeholder="Nhập tên đăng nhập"
+       autocomplete="off" />
+                    <span asp-validation-for="Username" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Role" class="form-label fw-semibold">Vai trò</label>
+                    <select asp-for="Role" class="form-select checkout-input">
+                        <option value="User">User - Khách hàng</option>
+                        <option value="Staff">Staff - Nhân viên</option>
+                        <option value="Admin">Admin - Quản trị viên</option>
+                    </select>
+                    <span asp-validation-for="Role" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                    <input asp-for="FullName"
+                           class="form-control checkout-input"
+                           placeholder="Nhập họ và tên" />
+                    <span asp-validation-for="FullName" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                    <input asp-for="Phone"
+                           class="form-control checkout-input"
+                           inputmode="numeric"
+                           pattern="0[0-9]{9}"
+                           maxlength="10"
+                           placeholder="Ví dụ: 0912345678"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                    <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                    <input asp-for="Email"
+                           class="form-control checkout-input"
+                           placeholder="Nhập email" />
+                    <span asp-validation-for="Email" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                    <input asp-for="Password"
+       type="password"
+       class="form-control checkout-input"
+       placeholder="Nhập mật khẩu"
+       autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label fw-semibold">Xác nhận mật khẩu</label>
+                    <input asp-for="ConfirmPassword"
+       type="password"
+       class="form-control checkout-input"
+       placeholder="Nhập lại mật khẩu"
+       autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="col-12">
+                    <div class="admin-address-card">
+                        <div class="admin-address-head">
+                            <div>
+                                <div class="admin-address-title">
+                                    <i class="bi bi-geo-alt"></i>
+                                    Địa chỉ
+                                </div>
+                                <div class="admin-address-subtitle">
+                                    Chọn tỉnh/thành, xã/phường/đặc khu và nhập địa chỉ chi tiết.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
+                                <select id="province" class="form-select checkout-input">
+                                    <option value="">Đang tải tỉnh/thành...</option>
+                                </select>
+                                <span asp-validation-for="ProvinceCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-7">
+                                <label class="form-label fw-semibold">Xã / Phường / Đặc khu</label>
+                                <select id="ward" class="form-select checkout-input" disabled>
+                                    <option value="">Chọn xã/phường/đặc khu</option>
+                                </select>
+                                <span asp-validation-for="WardCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Địa chỉ chi tiết</label>
+                                <input id="detailAddress"
+                                       class="form-control checkout-input"
+                                       placeholder="Số nhà, tên đường, thôn/khu phố..."
+                                       value="@Model.AddressDetail" />
+                                <span asp-validation-for="AddressDetail" class="text-danger validation-message"></span>
+                            </div>
+                        </div>
+
+                        <div class="admin-address-preview mt-3">
+                            <div class="admin-address-preview-label">Địa chỉ hoàn chỉnh</div>
+                            <div id="addressPreview" class="admin-address-preview-text">
+                                @(string.IsNullOrWhiteSpace(Model.Address) ? "Chưa hoàn tất địa chỉ." : "📍 " + Model.Address)
+                            </div>
+                        </div>
+
+                        <div id="addressValidationMessage" class="small text-danger mt-2"></div>
+
+                        <input type="hidden" asp-for="ProvinceCode" id="ProvinceCode" />
+                        <input type="hidden" asp-for="DistrictCode" id="DistrictCode" />
+                        <input type="hidden" asp-for="WardCode" id="WardCode" />
+                        <input type="hidden" asp-for="AddressDetail" id="AddressDetailHidden" />
+                        <input type="hidden" asp-for="Address" id="fullAddress" />
+
+                        <span asp-validation-for="Address" class="text-danger validation-message"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap mt-4">
+                <button type="submit"
+                        class="btn-kita"
+                        data-loading-text="Đang tạo tài khoản...">
+                    Tạo tài khoản
+                </button>
+
+                <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "AdminUser"))"
+                   class="btn-kita-outline">
+                    Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const PROVINCES_API = "/data/provinces-2025.json";
+        const WARDS_API = "/data/wards-2025.json";
+
+        let provincesData = [];
+        let wardsData = [];
+
+        const provinceSelect = document.getElementById("province");
+        const wardSelect = document.getElementById("ward");
+        const detailInput = document.getElementById("detailAddress");
+
+        const provinceHidden = document.getElementById("ProvinceCode");
+        const districtHidden = document.getElementById("DistrictCode");
+        const wardHidden = document.getElementById("WardCode");
+        const detailHidden = document.getElementById("AddressDetailHidden");
+        const fullAddressInput = document.getElementById("fullAddress");
+        const preview = document.getElementById("addressPreview");
+
+        const oldProvince = "@(Model.ProvinceCode ?? "")";
+        const oldWard = "@(Model.WardCode ?? "")";
+
+        function padProvinceCode(code) {
+            if (!code) return "";
+            return String(code).padStart(2, "0");
+        }
+
+        function getProvinceCode(province) {
+            return String(province.id ?? province.code ?? "").padStart(2, "0");
+        }
+
+        function getWardCode(ward) {
+            const code = ward.id ?? ward.code ?? "";
+            const text = String(code);
+
+            return /^[0-9]+$/.test(text)
+                ? text.padStart(5, "0")
+                : text;
+        }
+
+        function getProvinceName(province) {
+            return province.name ?? province.fullName ?? province.full_name ?? "";
+        }
+
+        function getWardName(ward) {
+            return ward.name ?? ward.fullName ?? ward.full_name ?? "";
+        }
+
+        function getProvinceParentCode(ward) {
+            return String(
+                ward.provinceId ??
+                ward.province_id ??
+                ward.provinceCode ??
+                ward.province_code ??
+                ""
+            ).padStart(2, "0");
+        }
+
+        function getProvinceDisplayName(province) {
+            const code = getProvinceCode(province);
+            const name = getProvinceName(province);
+
+            const cityCodes = ["01", "31", "46", "48", "79", "92"];
+
+            if (!name) return "";
+
+            if (name.startsWith("Thành phố") || name.startsWith("Tỉnh")) {
+                return name;
+            }
+
+            return cityCodes.includes(code)
+                ? `Thành phố ${name}`
+                : `Tỉnh ${name}`;
+        }
+
+        function getSelectedText(selectEl) {
+            if (!selectEl || !selectEl.value) return "";
+            return selectEl.options[selectEl.selectedIndex]?.text || "";
+        }
+
+        function updateAddress() {
+            const provinceText = getSelectedText(provinceSelect);
+            const wardText = getSelectedText(wardSelect);
+            const detail = detailInput ? detailInput.value.trim() : "";
+
+            if (provinceHidden) {
+                provinceHidden.value = provinceSelect ? provinceSelect.value : "";
+            }
+
+            if (districtHidden) {
+                districtHidden.value = "";
+            }
+
+            if (wardHidden) {
+                wardHidden.value = wardSelect ? wardSelect.value : "";
+            }
+
+            if (detailHidden) {
+                detailHidden.value = detail;
+            }
+
+            const full = [detail, wardText, provinceText]
+                .filter(Boolean)
+                .join(", ");
+
+            if (fullAddressInput) {
+                fullAddressInput.value = full;
+            }
+
+            if (preview) {
+                preview.innerText = full ? "📍 " + full : "Chưa hoàn tất địa chỉ.";
+            }
+        }
+
+        function validateAddress(showMessage = false) {
+            const message = document.getElementById("addressValidationMessage");
+
+            const isValid =
+                provinceSelect && provinceSelect.value &&
+                wardSelect && wardSelect.value &&
+                detailInput && detailInput.value.trim();
+
+            if (message) {
+                message.textContent = !isValid && showMessage
+                    ? "Vui lòng chọn tỉnh/thành, xã/phường/đặc khu và nhập địa chỉ chi tiết."
+                    : "";
+            }
+
+            return !!isValid;
+        }
+
+        async function loadProvinces() {
+            try {
+                const [provinceRes, wardRes] = await Promise.all([
+                    fetch(PROVINCES_API),
+                    fetch(WARDS_API)
+                ]);
+
+                provincesData = await provinceRes.json();
+                wardsData = await wardRes.json();
+
+                if (!Array.isArray(provincesData)) provincesData = [];
+                if (!Array.isArray(wardsData)) wardsData = [];
+
+                if (!provinceSelect) return;
+
+                provinceSelect.innerHTML = `<option value="">Chọn tỉnh/thành</option>`;
+
+                provincesData.forEach(p => {
+                    const code = getProvinceCode(p);
+                    const name = getProvinceDisplayName(p);
+
+                    provinceSelect.innerHTML += `<option value="${code}">${name}</option>`;
+                });
+
+                const normalizedOldProvince = padProvinceCode(oldProvince);
+
+                if (normalizedOldProvince) {
+                    provinceSelect.value = normalizedOldProvince;
+
+                    if (provinceHidden) {
+                        provinceHidden.value = normalizedOldProvince;
+                    }
+
+                    loadWardsByProvince(normalizedOldProvince, oldWard);
+                } else {
+                    if (wardSelect) {
+                        wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+                        wardSelect.disabled = true;
+                    }
+                }
+
+                updateAddress();
+            } catch (error) {
+                console.error("Không tải được dữ liệu địa chỉ:", error);
+
+                if (provinceSelect) {
+                    provinceSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                }
+
+                if (wardSelect) {
+                    wardSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                    wardSelect.disabled = true;
+                }
+            }
+        }
+
+        function loadWardsByProvince(provinceCode, selectedWard = "") {
+            if (!wardSelect) return;
+
+            wardSelect.disabled = true;
+            wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+
+            if (!provinceCode) {
+                return;
+            }
+
+            const normalizedProvinceCode = padProvinceCode(provinceCode);
+
+            const wards = wardsData.filter(w => {
+                return getProvinceParentCode(w) === normalizedProvinceCode;
+            });
+
+            if (!wards.length) {
+                wardSelect.innerHTML = `<option value="">Không có dữ liệu xã/phường</option>`;
+                return;
+            }
+
+            wards.forEach(w => {
+                const code = getWardCode(w);
+                const name = getWardName(w);
+
+                wardSelect.innerHTML += `<option value="${code}">${name}</option>`;
+            });
+
+            wardSelect.disabled = false;
+
+            if (selectedWard) {
+                const selectedCode = /^[0-9]+$/.test(String(selectedWard))
+                    ? String(selectedWard).padStart(5, "0")
+                    : String(selectedWard);
+
+                wardSelect.value = selectedCode;
+
+                if (wardHidden) {
+                    wardHidden.value = selectedCode;
+                }
+            }
+        }
+
+        function showStaffValidationToast(message) {
+            const oldToast = document.getElementById("staffValidationToast");
+
+            if (oldToast) {
+                oldToast.remove();
+            }
+
+            const toast = document.createElement("div");
+            toast.id = "staffValidationToast";
+            toast.className = "form-validation-toast";
+
+            toast.innerHTML = `
+                <div class="form-validation-toast-icon">
+                    <i class="bi bi-exclamation-lg"></i>
+                </div>
+
+                <div class="form-validation-toast-content">
+                    <div class="form-validation-toast-title">Thiếu thông tin tài khoản</div>
+                    <div class="form-validation-toast-text">${message}</div>
+                </div>
+
+                <button type="button" class="form-validation-toast-close">×</button>
+            `;
+
+            document.body.appendChild(toast);
+
+            const closeBtn = toast.querySelector(".form-validation-toast-close");
+
+            if (closeBtn) {
+                closeBtn.addEventListener("click", function () {
+                    toast.remove();
+                });
+            }
+
+            setTimeout(function () {
+                if (toast && toast.parentElement) {
+                    toast.classList.add("hide-form-validation-toast");
+
+                    setTimeout(function () {
+                        if (toast && toast.parentElement) {
+                            toast.remove();
+                        }
+                    }, 250);
+                }
+            }, 3000);
+        }
+
+        function scrollToTarget(target) {
+            if (!target) return;
+
+            setTimeout(function () {
+                target.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                if (target.matches && target.matches("input, select, textarea")) {
+                    target.focus({ preventScroll: true });
+                } else {
+                    const input = target.closest(".col-md-6, .col-md-12, .col-12, .col-md-5, .col-md-7")
+                        ?.querySelector("input:not([type='hidden']), select, textarea");
+
+                    if (input) {
+                        input.focus({ preventScroll: true });
+                    }
+                }
+            }, 120);
+        }
+
+        function enableSubmitButtons() {
+            const form = document.getElementById("staffCreateForm");
+
+            if (!form) return;
+
+            form.querySelectorAll("button[type='submit'], input[type='submit']").forEach(function (btn) {
+                btn.disabled = false;
+                btn.classList.remove("is-loading");
+                btn.dataset.loadingApplied = "false";
+
+                if (btn.tagName.toLowerCase() === "button") {
+                    btn.innerHTML = "Tạo tài khoản";
+                }
+            });
+        }
+
+        function getValidationSpan(form, fieldName) {
+            if (!form || !fieldName) return null;
+            return form.querySelector(`[data-valmsg-for="${fieldName}"]`);
+        }
+
+        function setFieldError(form, input, message) {
+            if (!input) return;
+
+            input.classList.add("input-validation-error");
+
+            const fieldName = input.getAttribute("name");
+            const span = getValidationSpan(form, fieldName);
+
+            if (span) {
+                span.textContent = message;
+                span.classList.remove("field-validation-valid");
+                span.classList.add("field-validation-error");
+            }
+        }
+
+        function clearFieldError(form, input) {
+            if (!input) return;
+
+            input.classList.remove("input-validation-error");
+
+            const fieldName = input.getAttribute("name");
+            const span = getValidationSpan(form, fieldName);
+
+            if (span) {
+                span.textContent = "";
+                span.classList.remove("field-validation-error");
+                span.classList.add("field-validation-valid");
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("staffCreateForm");
+            const hasServerErrors = @((!ViewData.ModelState.IsValid).ToString().ToLower());
+
+            loadProvinces();
+
+            if (provinceSelect) {
+                provinceSelect.addEventListener("change", function () {
+                    if (provinceHidden) provinceHidden.value = this.value;
+                    if (districtHidden) districtHidden.value = "";
+                    if (wardHidden) wardHidden.value = "";
+
+                    loadWardsByProvince(this.value);
+                    updateAddress();
+                    validateAddress(false);
+
+                    provinceSelect.classList.remove("input-validation-error");
+
+                    if (wardSelect) {
+                        wardSelect.classList.remove("input-validation-error");
+                    }
+                });
+            }
+
+            if (wardSelect) {
+                wardSelect.addEventListener("change", function () {
+                    if (wardHidden) wardHidden.value = this.value;
+
+                    updateAddress();
+                    validateAddress(false);
+                    wardSelect.classList.remove("input-validation-error");
+                });
+            }
+
+            if (detailInput) {
+                detailInput.addEventListener("input", function () {
+                    if (detailHidden) detailHidden.value = this.value.trim();
+
+                    updateAddress();
+                    validateAddress(false);
+
+                    if (this.value.trim()) {
+                        this.classList.remove("input-validation-error");
+                    }
+                });
+            }
+
+            if (hasServerErrors) {
+                showStaffValidationToast("Vui lòng nhập đầy đủ các trường bắt buộc trước khi tạo tài khoản.");
+
+                const firstError = document.querySelector(".input-validation-error")
+                    || document.querySelector(".field-validation-error:not(:empty)")
+                    || document.getElementById("adminValidationAlert");
+
+                scrollToTarget(firstError);
+            }
+
+            if (form) {
+                form.addEventListener("submit", function (e) {
+                    updateAddress();
+
+                    const usernameInput = document.getElementById("Username");
+                    const fullNameInput = document.getElementById("FullName");
+                    const phoneInput = document.getElementById("Phone");
+                    const emailInput = document.getElementById("Email");
+                    const passwordInput = document.getElementById("Password");
+                    const confirmPasswordInput = document.getElementById("ConfirmPassword");
+
+                    const basicInputs = [
+                        usernameInput,
+                        fullNameInput,
+                        phoneInput,
+                        emailInput,
+                        passwordInput,
+                        confirmPasswordInput
+                    ].filter(Boolean);
+
+                    basicInputs.forEach(function (input) {
+                        clearFieldError(form, input);
+                    });
+
+                    if (provinceSelect) provinceSelect.classList.remove("input-validation-error");
+                    if (wardSelect) wardSelect.classList.remove("input-validation-error");
+                    if (detailInput) detailInput.classList.remove("input-validation-error");
+
+                    let basicInfoValid = true;
+                    let firstBasicError = null;
+
+                    const username = usernameInput ? usernameInput.value.trim() : "";
+                    const fullName = fullNameInput ? fullNameInput.value.trim() : "";
+                    const phone = phoneInput ? phoneInput.value.trim() : "";
+                    const email = emailInput ? emailInput.value.trim() : "";
+                    const password = passwordInput ? passwordInput.value.trim() : "";
+                    const confirmPassword = confirmPasswordInput ? confirmPasswordInput.value.trim() : "";
+
+                    const phoneRegex = /^0[0-9]{9}$/;
+                    const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+
+                    if (!username) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || usernameInput;
+                        setFieldError(form, usernameInput, "Vui lòng nhập tên đăng nhập.");
+                    }
+
+                    if (!fullName) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || fullNameInput;
+                        setFieldError(form, fullNameInput, "Vui lòng nhập họ và tên.");
+                    }
+
+                    if (!phoneRegex.test(phone)) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || phoneInput;
+                        setFieldError(form, phoneInput, "Vui lòng nhập số điện thoại hợp lệ gồm 10 số và bắt đầu bằng số 0.");
+                    }
+
+                    if (!email || !emailRegex.test(email)) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || emailInput;
+                        setFieldError(form, emailInput, "Vui lòng nhập email hợp lệ.");
+                    }
+
+                    if (!password) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || passwordInput;
+                        setFieldError(form, passwordInput, "Vui lòng nhập mật khẩu.");
+                    }
+
+                    if (!confirmPassword) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || confirmPasswordInput;
+                        setFieldError(form, confirmPasswordInput, "Vui lòng nhập lại mật khẩu.");
+                    } else if (password && confirmPassword !== password) {
+                        basicInfoValid = false;
+                        firstBasicError = firstBasicError || confirmPasswordInput;
+                        setFieldError(form, confirmPasswordInput, "Mật khẩu xác nhận không khớp.");
+                    }
+
+                    if (!basicInfoValid) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+
+                        showStaffValidationToast("Vui lòng nhập đầy đủ thông tin tài khoản trước khi tạo tài khoản.");
+                        scrollToTarget(firstBasicError);
+                        enableSubmitButtons();
+
+                        return false;
+                    }
+
+                    const addressValid = validateAddress(true);
+
+                    if (!addressValid) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+
+                        let firstAddressTarget = null;
+
+                        if (provinceSelect && !provinceSelect.value) {
+                            provinceSelect.classList.add("input-validation-error");
+                            firstAddressTarget = firstAddressTarget || provinceSelect;
+                        }
+
+                        if (wardSelect && !wardSelect.value) {
+                            wardSelect.classList.add("input-validation-error");
+                            firstAddressTarget = firstAddressTarget || wardSelect;
+                        }
+
+                        if (detailInput && !detailInput.value.trim()) {
+                            detailInput.classList.add("input-validation-error");
+                            firstAddressTarget = firstAddressTarget || detailInput;
+                        }
+
+                        showStaffValidationToast("Vui lòng chọn tỉnh/thành, xã/phường/đặc khu và nhập địa chỉ chi tiết.");
+                        scrollToTarget(firstAddressTarget || document.getElementById("addressValidationMessage"));
+                        enableSubmitButtons();
+
+                        return false;
+                    }
+                }, true);
+            }
+        });
+    </script>
+}

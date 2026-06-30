@@ -1,0 +1,617 @@
+@model KitaShop.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard quản trị";
+}
+
+<link rel="stylesheet" href="~/css/admin-dashboard.css" asp-append-version="true" />
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Dashboard quản trị</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-3">
+    <div>
+        <div class="section-eyebrow">Trang quản trị</div>
+        <h1 class="section-title">Tổng quan hệ thống Kita Shop</h1>
+        <div class="section-desc">
+            Theo dõi nhanh tình hình sản phẩm, đơn hàng, người dùng và hoạt động bán hàng.
+        </div>
+    </div>
+</div>
+
+<div class="admin-dashboard-toolbar mb-4">
+    <form asp-controller="Admin"
+          asp-action="Index"
+          method="get"
+          class="admin-dashboard-toolbar-form">
+
+        <div class="admin-dashboard-date-group">
+            <label>Từ ngày</label>
+            <input type="date"
+                   name="fromDate"
+                   value="@ViewBag.FromDate"
+                   class="admin-dashboard-date-input" />
+        </div>
+
+        <div class="admin-dashboard-date-group">
+            <label>Đến ngày</label>
+            <input type="date"
+                   name="toDate"
+                   value="@ViewBag.ToDate"
+                   class="admin-dashboard-date-input" />
+        </div>
+
+        <button type="submit" class="btn-kita admin-dashboard-toolbar-btn">
+            <i class="bi bi-funnel"></i>
+            Lọc báo cáo
+        </button>
+
+        <a asp-controller="Admin"
+           asp-action="ExportRevenueReport"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn-kita-outline admin-dashboard-toolbar-btn">
+            <i class="bi bi-file-earmark-excel"></i>
+            Xuất Excel
+        </a>
+
+        <a asp-controller="Admin"
+   asp-action="Index"
+   class="btn-kita-outline admin-dashboard-toolbar-btn">
+    <i class="bi bi-arrow-clockwise"></i>
+    Làm mới
+</a>
+
+        <button type="button"
+                class="btn-kita-outline admin-dashboard-toolbar-btn"
+                id="toggleAdminThemeBtn">
+            <i class="bi bi-moon-stars"></i>
+            <span id="adminThemeText">Dark mode</span>
+        </button>
+    </form>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+    <div class="col-md-6 col-xl">
+        <div class="admin-kpi-card primary">
+            <div class="kpi-top">
+                <div class="kpi-icon-wrap">
+                    <i class="bi bi-bag-check"></i>
+                </div>
+                <span>Tổng đơn hàng</span>
+            </div>
+            <div class="kpi-value" data-type="number" data-value="@Model.TotalOrders">
+                @Model.TotalOrders
+            </div>
+            <div class="kpi-sub">Toàn bộ đơn đã tạo trong hệ thống</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl">
+        <div class="admin-kpi-card revenue">
+            <div class="kpi-top">
+                <div class="kpi-icon-wrap">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <span>Doanh thu tháng</span>
+            </div>
+            <div class="kpi-value" data-type="money" data-value="@((long)Math.Round(Model.RevenueThisMonth, 0))">
+                @Model.RevenueThisMonth.ToString("N0")₫
+            </div>
+            <div class="kpi-sub">Doanh thu của các đơn hoàn thành trong tháng</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl">
+        <div class="admin-kpi-card warning">
+            <div class="kpi-top">
+                <div class="kpi-icon-wrap">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <span>Đơn chờ xử lý</span>
+            </div>
+            <div class="kpi-value" data-type="number" data-value="@Model.PendingOrders">
+                @Model.PendingOrders
+            </div>
+            <div class="kpi-sub">Cần theo dõi và xác nhận sớm</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl">
+        <div class="admin-kpi-card danger">
+            <div class="kpi-top">
+                <div class="kpi-icon-wrap">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <span>Sắp hết hàng</span>
+            </div>
+            <div class="kpi-value" data-type="number" data-value="@Model.LowStockVariants">
+                @Model.LowStockVariants
+            </div>
+            <div class="kpi-sub">Biến thể còn từ 1 đến 5 sản phẩm</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl">
+        <div class="admin-kpi-card danger">
+            <div class="kpi-top">
+                <div class="kpi-icon-wrap">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+                <span>Hết hàng</span>
+            </div>
+            <div class="kpi-value" data-type="number" data-value="@Model.OutOfStockVariants">
+                @Model.OutOfStockVariants
+            </div>
+            <div class="kpi-sub">Biến thể có tồn kho bằng 0 cần nhập thêm</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-box-seam"></i></div>
+            <div>
+                <div class="mini-label">Tổng sản phẩm</div>
+                <div class="mini-value">@Model.TotalProducts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-grid"></i></div>
+            <div>
+                <div class="mini-label">Tổng danh mục</div>
+                <div class="mini-value">@Model.TotalCategories</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="mini-label">Tổng người dùng</div>
+                <div class="mini-value">@Model.TotalUsers</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-chat-dots"></i></div>
+            <div>
+                <div class="mini-label">Yêu cầu hỗ trợ</div>
+                <div class="mini-value">@Model.TotalTickets</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-check2-circle"></i></div>
+            <div>
+                <div class="mini-label">Đơn hoàn thành</div>
+                <div class="mini-value">@Model.CompletedOrders</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-2">
+        <div class="admin-mini-card">
+            <div class="admin-mini-icon"><i class="bi bi-calendar2-week"></i></div>
+            <div>
+                <div class="mini-label">Đơn trong tháng</div>
+                <div class="mini-value">@Model.OrdersThisMonth</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+    <div class="col-lg-8">
+        <div class="admin-chart-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="detail-section-title mb-0">Doanh thu 6 tháng gần nhất</h5>
+                <span class="admin-chart-note">Tổng quan xu hướng doanh thu</span>
+            </div>
+
+            <div class="admin-chart-wrap">
+                <canvas id="revenueChart"
+                        data-labels='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueChartLabels))'
+                        data-values='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueChartValues))'>
+                </canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-highlight-card h-100">
+            <div class="highlight-label">Doanh thu tích lũy</div>
+            <div class="highlight-value" data-value="@((long)Math.Round(Model.RevenueCompleted, 0))">
+                @Model.RevenueCompleted.ToString("N0")₫
+            </div>
+            <div class="highlight-sub">Tổng doanh thu từ các đơn hàng hoàn thành.</div>
+
+            <div class="highlight-divider"></div>
+
+            <div class="highlight-mini-grid">
+                <div class="highlight-mini-item">
+                    <span class="mini-item-label">Đơn trong tháng</span>
+                    <strong>@Model.OrdersThisMonth</strong>
+                </div>
+                <div class="highlight-mini-item">
+                    <span class="mini-item-label">Đơn hoàn thành</span>
+                    <strong>@Model.CompletedOrders</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+    <div class="col-lg-12">
+        <div class="detail-card">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="detail-section-title mb-0">Đơn hàng mới nhất</h5>
+                <a href="/AdminOrder" class="btn-soft">Xem tất cả</a>
+            </div>
+
+            @if (Model.LatestOrders.Any())
+            {
+                <div class="table-responsive table-kita">
+                    <table class="table align-middle mb-0 admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Ngày đặt</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model.LatestOrders)
+                            {
+                                var orderStatusText = order.OrderStatus switch
+                                {
+                                    "Pending" => "Chờ xử lý",
+                                    "Confirmed" => "Đã xác nhận",
+                                    "Shipping" => "Đang giao",
+                                    "Completed" => "Hoàn thành",
+                                    "Cancelled" => "Đã hủy",
+                                    _ => order.OrderStatus
+                                };
+
+                                <tr>
+                                    <td><strong>#@order.Id</strong></td>
+                                    <td>@order.FullName</td>
+                                    <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@order.TotalMoney.ToString("N0")₫</td>
+                                    <td>
+                                        <span class="status-pill status-@order.OrderStatus.ToLower()">
+                                            @orderStatusText
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="/AdminOrder/Detail/@order.Id" class="btn-view" title="Xem chi tiết">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <div class="empty-state-icon">📦</div>
+                    <h5 class="empty-state-title">Chưa có đơn hàng nào</h5>
+                    <p class="empty-state-text">Đơn hàng mới của khách sẽ hiển thị tại đây để bạn theo dõi nhanh.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+    <div class="col-lg-12">
+        <div class="detail-card">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="detail-section-title mb-0">Top sản phẩm bán chạy</h5>
+                <a href="/AdminProduct" class="btn-soft">Xem sản phẩm</a>
+            </div>
+
+            @if (Model.TopSellingProducts.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var item in Model.TopSellingProducts)
+                    {
+                        var imagePath = string.IsNullOrWhiteSpace(item.ProductImage)
+                            ? "/images/no-image.png"
+                            : "/products/" + item.ProductImage;
+
+                        <div class="col-md-6 col-xl-4">
+                            <div class="admin-product-card">
+                                <img src="@imagePath"
+                                     class="admin-low-stock-thumb"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+                                <div class="admin-low-stock-info">
+                                    <div class="admin-low-stock-name">@item.ProductName</div>
+                                    <div class="admin-low-stock-meta">Đã bán: <strong>@item.TotalSold</strong></div>
+                                    <div class="admin-low-stock-meta">Doanh thu: @item.Revenue.ToString("N0")₫</div>
+                                </div>
+
+                                <a href="/AdminProduct/Detail/@item.ProductId" class="btn btn-sm btn-outline-dark rounded-pill">
+                                    Xem
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <div class="empty-state-icon">📈</div>
+                    <h5 class="empty-state-title">Chưa có dữ liệu bán hàng</h5>
+                    <p class="empty-state-text">Dữ liệu sản phẩm bán chạy sẽ hiển thị tại đây sau khi có đơn hoàn thành.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 fade-in">
+    <div class="col-lg-6">
+        <div class="detail-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="detail-section-title mb-0">Sản phẩm sắp hết hàng</h5>
+                <a href="/AdminProduct" class="btn-soft">Xem sản phẩm</a>
+            </div>
+
+            @if (Model.LowStockVariantItems.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var item in Model.LowStockVariantItems)
+                    {
+                        <div class="col-12">
+                            <div class="admin-product-card low-stock">
+                                <img src="@item.ProductImage"
+                                     class="admin-low-stock-thumb"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+                                <div class="admin-low-stock-info">
+                                    <div class="admin-low-stock-name">@item.ProductName</div>
+
+                                    <div class="admin-low-stock-meta">
+                                        Phân loại: <strong>@item.VariantText</strong>
+                                    </div>
+
+                                    <div class="admin-low-stock-meta text-warning">
+                                        Kho còn: <strong>@item.Stock</strong>
+                                    </div>
+                                </div>
+
+                                <a href="/AdminInventory/Index?productId=@item.ProductId"
+                                   class="btn btn-sm btn-outline-primary rounded-pill">
+                                    Cập nhật tồn kho
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.LowStockVariants > Model.LowStockVariantItems.Count)
+                {
+                    <div class="admin-more-note mt-3">
+                        Còn @(Model.LowStockVariants - Model.LowStockVariantItems.Count) biến thể sắp hết hàng khác.
+                        <a href="/AdminProduct">Xem tất cả</a>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <div class="empty-state-icon">🧶</div>
+                    <h5 class="empty-state-title">Không có sản phẩm sắp hết hàng</h5>
+                    <p class="empty-state-text">Hiện tại không có biến thể nào còn từ 1 đến 5 sản phẩm.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="detail-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="detail-section-title mb-0">Sản phẩm hết hàng</h5>
+                <a href="/AdminProduct" class="btn-soft">Xem sản phẩm</a>
+            </div>
+
+            @if (Model.OutOfStockVariantItems.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var item in Model.OutOfStockVariantItems)
+                    {
+                        <div class="col-12">
+                            <div class="admin-product-card low-stock">
+                                <img src="@item.ProductImage"
+                                     class="admin-low-stock-thumb"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+                                <div class="admin-low-stock-info">
+                                    <div class="admin-low-stock-name">@item.ProductName</div>
+
+                                    <div class="admin-low-stock-meta">
+                                        Phân loại: <strong>@item.VariantText</strong>
+                                    </div>
+
+                                    <div class="admin-low-stock-meta text-danger">
+                                        Tình trạng: <strong>Hết hàng</strong>
+                                    </div>
+                                </div>
+
+                                <a href="/AdminInventory/Index?productId=@item.ProductId"
+                                   class="btn btn-sm btn-outline-danger rounded-pill">
+                                    Nhập hàng
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.OutOfStockVariants > Model.OutOfStockVariantItems.Count)
+                {
+                    <div class="admin-more-note mt-3">
+                        Còn @(Model.OutOfStockVariants - Model.OutOfStockVariantItems.Count) biến thể hết hàng khác.
+                        <a href="/AdminProduct">Xem tất cả</a>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <div class="empty-state-icon">🧶</div>
+                    <h5 class="empty-state-title">Không có sản phẩm hết hàng</h5>
+                    <p class="empty-state-text">Tất cả biến thể sản phẩm hiện vẫn còn tồn kho.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const refreshBtn = document.getElementById("refreshDashboard");
+            const themeBtn = document.getElementById("toggleAdminThemeBtn");
+            const themeText = document.getElementById("adminThemeText");
+
+            if (refreshBtn) {
+                refreshBtn.addEventListener("click", function () {
+                    this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang tải...';
+                    this.disabled = true;
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 500);
+                });
+            }
+
+            if (localStorage.getItem("admin-theme") === "dark") {
+                document.body.classList.add("admin-dark");
+                if (themeText) themeText.innerText = "Light mode";
+            }
+
+            if (themeBtn) {
+                themeBtn.addEventListener("click", function () {
+                    document.body.classList.toggle("admin-dark");
+                    const isDark = document.body.classList.contains("admin-dark");
+                    localStorage.setItem("admin-theme", isDark ? "dark" : "light");
+                    if (themeText) themeText.innerText = isDark ? "Light mode" : "Dark mode";
+                });
+            }
+
+            document.querySelectorAll(".kpi-value[data-value]").forEach(el => {
+                const raw = el.getAttribute("data-value") || "0";
+                const type = el.getAttribute("data-type") || "number";
+                const finalValue = parseInt(raw, 10) || 0;
+                let current = 0;
+                const step = Math.max(1, Math.ceil(finalValue / 35));
+
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current >= finalValue) {
+                        current = finalValue;
+                        clearInterval(timer);
+                    }
+
+                    el.innerText = type === "money"
+                        ? current.toLocaleString("vi-VN") + "₫"
+                        : current.toLocaleString("vi-VN");
+                }, 20);
+            });
+
+            const canvas = document.getElementById("revenueChart");
+            if (canvas) {
+                const labels = JSON.parse(canvas.dataset.labels || "[]");
+                const values = JSON.parse(canvas.dataset.values || "[]");
+
+                const ctx = canvas.getContext("2d");
+                const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+                gradient.addColorStop(0, "rgba(201,121,93,0.35)");
+                gradient.addColorStop(1, "rgba(201,121,93,0)");
+
+                new Chart(ctx, {
+                    type: "line",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            borderColor: "#c9795d",
+                            backgroundColor: gradient,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: "#c9795d",
+                            pointBorderColor: "#fff",
+                            pointBorderWidth: 2,
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        return context.raw.toLocaleString("vi-VN") + "₫";
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: "#8b7a73"
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: "#8b7a73",
+                                    callback: function (value) {
+                                        return value.toLocaleString("vi-VN") + "₫";
+                                    }
+                                },
+                                grid: {
+                                    color: "rgba(0,0,0,0.05)"
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

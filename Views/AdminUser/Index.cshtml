@@ -1,0 +1,345 @@
+@using Microsoft.AspNetCore.Http
+@model IEnumerable<KitaShop.Models.User>
+@{
+    ViewData["Title"] = "Quản lý người dùng";
+
+    string keyword = ViewBag.Keyword ?? "";
+    string role = ViewBag.Role ?? "";
+    string isDeleted = ViewBag.IsDeleted?.ToString() ?? "";
+
+    var currentRole = Context.Session.GetString("Role");
+    bool isAdmin = currentRole == "Admin";
+
+    int totalUsers = Model?.Count() ?? 0;
+    int adminCount = Model?.Count(x => x.Role == "Admin") ?? 0;
+    int staffCount = Model?.Count(x => x.Role == "Staff") ?? 0;
+    int activeCount = Model?.Count(x => !x.IsDeleted) ?? 0;
+
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Quản lý người dùng</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị người dùng</div>
+            <h1 class="admin-manage-title">Danh sách người dùng</h1>
+            <p class="admin-manage-desc">
+                Quản lý tài khoản khách hàng, nhân viên và quản trị viên trong hệ thống.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+    @if (isAdmin)
+{
+    <a asp-controller="AdminActivityLog"
+       asp-action="Index"
+       class="btn-kita admin-main-btn">
+        <i class="bi bi-clock-history"></i>
+        <span>Nhật ký hoạt động</span>
+    </a>
+}
+
+    <a asp-action="CreateStaff"
+       asp-route-returnUrl="@currentUrl"
+       class="btn-kita admin-main-btn">
+        <i class="bi bi-person-plus"></i>
+        <span>Thêm tài khoản</span>
+    </a>
+</div>
+    </div>
+
+    <div class="admin-manage-stats row g-3">
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Tổng tài khoản</div>
+                <div class="admin-manage-stat-value">@totalUsers</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Quản trị viên</div>
+                <div class="admin-manage-stat-value text-danger">@adminCount</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Nhân viên</div>
+                <div class="admin-manage-stat-value text-primary">@staffCount</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Đang hoạt động</div>
+                <div class="admin-manage-stat-value text-success">@activeCount</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Bộ lọc người dùng</div>
+
+        <form method="get" asp-action="Index" class="admin-user-filter-form">
+            <div class="admin-user-filter-grid">
+                <div>
+                    <label class="admin-filter-label">Tìm kiếm</label>
+                    <input type="text"
+                           name="keyword"
+                           value="@keyword"
+                           class="admin-manage-search-input"
+                           placeholder="Tìm username, họ tên, email, SĐT..." />
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Vai trò</label>
+                    <select name="role" class="admin-manage-select">
+                        <option value="">-- Tất cả vai trò --</option>
+                        <option value="Admin" selected="@(role == "Admin")">Admin</option>
+                        <option value="Staff" selected="@(role == "Staff")">Staff</option>
+                        <option value="User" selected="@(role == "User")">User</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Trạng thái</label>
+                    <select name="isDeleted" class="admin-manage-select">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="false" selected="@(isDeleted == "False" || isDeleted == "false")">Đang hoạt động</option>
+                        <option value="true" selected="@(isDeleted == "True" || isDeleted == "true")">Đã khóa</option>
+                    </select>
+                </div>
+
+                <div class="admin-user-filter-actions">
+                    <button type="submit" class="btn-kita admin-manage-search-btn">
+                        <i class="bi bi-funnel"></i>
+                        <span>Lọc</span>
+                    </button>
+
+                    <a asp-action="Index" class="btn-kita-outline admin-reset-btn">
+                        Xóa
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="table-responsive">
+            <table class="table admin-manage-table admin-user-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th width="90">ID</th>
+                        <th width="220">Tài khoản</th>
+                        <th>Thông tin</th>
+                        <th width="120">Vai trò</th>
+                        <th width="130">Trạng thái</th>
+                        <th width="170">Ngày tạo</th>
+                        <th width="230" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="admin-user-id">#@item.Id</span>
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">@item.Username</div>
+                                    <div class="admin-manage-item-sub">@item.Email</div>
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">
+                                        @(string.IsNullOrWhiteSpace(item.FullName) ? "Chưa cập nhật" : item.FullName)
+                                    </div>
+                                    <div class="admin-manage-item-sub">@item.Phone</div>
+                                    <div class="admin-manage-item-sub admin-user-address">@item.Address</div>
+                                </td>
+
+                                <td>
+                                    @if (item.Role == "Admin")
+                                    {
+                                        <span class="status-pill admin-role-admin">Admin</span>
+                                    }
+                                    else if (item.Role == "Staff")
+                                    {
+                                        <span class="status-pill admin-role-staff">Staff</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill admin-role-user">User</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (item.IsDeleted)
+                                    {
+                                        <span class="status-pill status-cancelled">Đã khóa</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill status-active">Hoạt động</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="admin-user-date">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="admin-user-action-wrap">
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-view">
+                                            <i class="bi bi-eye"></i>
+                                            Chi tiết
+                                        </a>
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-edit">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Sửa
+                                        </a>
+
+                                        @if (!item.IsDeleted)
+                                        {
+                                            @if (item.Role == "User")
+                                            {
+                                                <form asp-action="Lock"
+                                                      asp-route-id="@item.Id"
+                                                      method="post"
+                                                      class="d-inline lock-user-form">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="returnUrl"
+                                                           value="@currentUrl" />
+
+                                                    <button type="button"
+                                                            class="btn-admin-action btn-admin-delete btn-lock-user"
+                                                            data-is-locked="false">
+                                                        <i class="bi bi-lock"></i>
+                                                        Khóa
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-muted"
+                                                        disabled>
+                                                    <i class="bi bi-shield-lock"></i>
+                                                    Không khóa
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="Unlock"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline lock-user-form">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="returnUrl"
+                                                       value="@currentUrl" />
+
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-restore btn-lock-user"
+                                                        data-is-locked="true">
+                                                    <i class="bi bi-unlock"></i>
+                                                    Mở khóa
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">👤</div>
+                                    <div class="empty-state-title">Không có người dùng nào</div>
+                                    <div class="empty-state-text">
+                                        Hệ thống hiện chưa có dữ liệu người dùng phù hợp với bộ lọc.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const scrollKey = "adminUserScrollY";
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+
+            if (savedScroll !== null) {
+                setTimeout(function () {
+                    window.scrollTo(0, parseInt(savedScroll));
+                    sessionStorage.removeItem(scrollKey);
+                }, 80);
+            }
+
+            function saveUserScroll() {
+                sessionStorage.setItem(scrollKey, window.scrollY);
+            }
+
+            document.querySelectorAll(".btn-admin-view, .btn-admin-edit").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    saveUserScroll();
+                });
+            });
+
+            document.querySelectorAll(".btn-lock-user").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+                    const isLocked = this.dataset.isLocked === "true";
+
+                    showConfirm({
+                        title: isLocked ? "Mở khóa tài khoản" : "Khóa tài khoản",
+                        message: isLocked
+                            ? "Bạn có chắc muốn mở khóa tài khoản này?"
+                            : "Bạn có chắc muốn khóa tài khoản này?",
+                        type: isLocked ? "info" : "warning",
+                        okText: isLocked ? "Mở khóa" : "Khóa",
+                        onConfirm: () => {
+                            saveUserScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+}

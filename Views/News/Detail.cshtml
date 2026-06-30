@@ -1,0 +1,153 @@
+@model KitaShop.Models.News
+@{
+    ViewData["Title"] = Model.Title;
+
+    var relatedNews = ViewBag.RelatedNews as List<KitaShop.Models.News> ?? new();
+    var latestNews = ViewBag.LatestNews as List<KitaShop.Models.News> ?? new();
+
+    var imagePath = string.IsNullOrWhiteSpace(Model.Image)
+        ? "/images/no-image.png"
+        : "/images/news/" + Model.Image;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/news.css" asp-append-version="true" />
+}
+<div class="news-detail-page">
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="News" asp-action="Index">Tin tức</a>
+        </li>
+        <li class="breadcrumb-item active">@Model.Title</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="detail-card mb-4">
+            <div class="detail-meta-line mb-2">
+                <span>@Model.CreatedDate.ToString("dd/MM/yyyy")</span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Category))
+                {
+                    <span>|</span>
+                    <span class="news-badge">@Model.Category</span>
+                }
+            </div>
+
+            <h1 class="news-detail-title">@Model.Title</h1>
+
+            <img src="@imagePath"
+                 class="news-detail-hero"
+                 alt="@Model.Title"
+                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="news-detail-desc">
+                    @Model.Description
+                </div>
+            }
+
+            <div class="news-detail-content">
+                @Html.Raw(Model.Content)
+            </div>
+        </div>
+
+        @if (relatedNews.Any())
+        {
+            <div class="detail-card mb-4">
+                <h5 class="detail-section-title mb-3">Bài viết liên quan</h5>
+
+                <div class="row g-3">
+                    @foreach (var item in relatedNews)
+                    {
+                        var relatedImage = string.IsNullOrWhiteSpace(item.Image)
+                            ? "/images/no-image.png"
+                            : "/images/news/" + item.Image;
+
+                        <div class="col-md-6">
+                            <div class="related-news-card">
+                                <a asp-controller="News"
+                                   asp-action="Detail"
+                                   asp-route-slug="@item.Slug">
+                                    <img src="@relatedImage"
+                                         class="related-news-thumb"
+                                         alt="@item.Title"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </a>
+
+                                <div class="related-news-content">
+                                    <div class="related-news-date">
+                                        @item.CreatedDate.ToString("dd/MM/yyyy")
+                                    </div>
+
+                                    <a asp-controller="News"
+                                       asp-action="Detail"
+                                       asp-route-slug="@item.Slug"
+                                       class="related-news-title">
+                                        @item.Title
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Bài viết mới nhất</h5>
+
+            @if (latestNews.Any())
+            {
+                @foreach (var item in latestNews)
+                {
+                    var latestImage = string.IsNullOrWhiteSpace(item.Image)
+                        ? "/images/no-image.png"
+                        : "/images/news/" + item.Image;
+
+                    <div class="related-product-item">
+                        <a asp-controller="News"
+                           asp-action="Detail"
+                           asp-route-slug="@item.Slug">
+                            <img src="@latestImage"
+                                 class="related-product-thumb"
+                                 alt="@item.Title"
+                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                        </a>
+
+                        <div class="related-product-info">
+                            <a asp-controller="News"
+                               asp-action="Detail"
+                               asp-route-slug="@item.Slug"
+                               class="related-product-name">
+                                @item.Title
+                            </a>
+
+                            <div class="related-news-date">
+                                @item.CreatedDate.ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <div class="empty-state-icon">📰</div>
+                    <h5 class="empty-state-title">Chưa có bài viết mới</h5>
+                    <p class="empty-state-text">
+                        Shop sẽ sớm cập nhật thêm các bài viết hữu ích.
+                    </p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+</div>

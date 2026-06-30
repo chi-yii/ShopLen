@@ -1,0 +1,80 @@
+@model IEnumerable<KitaShop.Models.Contact>
+@{
+    ViewData["Title"] = "Phản hồi của tôi";
+    string email = ViewBag.Email ?? "";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Phản hồi của tôi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Liên hệ</div>
+        <h1 class="section-title">Phản hồi của tôi</h1>
+        <div class="section-desc">Theo dõi các tin nhắn đã gửi đến shop và nội dung phản hồi.</div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(email))
+{
+    <div class="alert alert-light border rounded-4 mb-4">
+        Đang hiển thị liên hệ theo email: <strong>@email</strong>
+    </div>
+}
+
+@if (Model.Any())
+{
+    <div class="my-order-list">
+        @foreach (var item in Model)
+        {
+            <div class="my-order-card">
+                <div class="my-order-top">
+                    <div>
+                        <div class="my-order-id">@item.Name</div>
+                        <div class="my-order-date">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+
+                    <div>
+                        @if (item.IsReplied)
+                        {
+                            <span class="order-status-badge order-status-completed">Đã phản hồi</span>
+                        }
+                        else
+                        {
+                            <span class="order-status-badge order-status-pending">Chưa phản hồi</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Nội dung đã gửi:</strong>
+                    <div class="review-content mt-2">@item.Message</div>
+                </div>
+
+                <div>
+                    <strong>Phản hồi từ shop:</strong>
+                    <div class="review-content mt-2">
+                        @(string.IsNullOrWhiteSpace(item.Reply) ? "Shop chưa phản hồi liên hệ này." : item.Reply)
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="detail-card text-center">
+        <div class="cart-empty-icon">💬</div>
+        <h4 class="fw-bold mb-2">Chưa có liên hệ nào</h4>
+        <p class="text-muted mb-4">Bạn chưa gửi liên hệ nào đến cửa hàng hoặc email chưa đúng.</p>
+        <a asp-controller="Contact" asp-action="Index" class="btn-kita">
+            Gửi liên hệ
+        </a>
+    </div>
+}

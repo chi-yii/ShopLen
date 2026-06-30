@@ -1,0 +1,150 @@
+@model KitaShop.Models.News
+@{
+    ViewData["Title"] = "Chi tiết tin tức";
+
+    var imagePath = string.IsNullOrWhiteSpace(Model.Image)
+        ? "/images/no-image.png"
+        : "/images/news/" + Model.Image;
+        string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminNews");
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a href="@returnUrl">Quản lý tin tức</a>
+        </li>
+        <li class="breadcrumb-item active">Chi tiết tin tức</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Trang quản trị</div>
+        <h1 class="section-title">Chi tiết tin tức</h1>
+        <div class="section-desc">Xem đầy đủ nội dung bài viết và thông tin hiển thị.</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Edit"
+   asp-route-id="@Model.Id"
+   asp-route-returnUrl="@returnUrl"
+   class="btn-kita">
+            <i class="bi bi-pencil-square"></i>
+            Sửa tin
+        </a>
+        <a href="@returnUrl" class="btn-kita-outline">
+            <i class="bi bi-arrow-left"></i>
+            Quay lại
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="detail-card">
+            <div class="mb-4">
+                <img src="@imagePath"
+                     class="admin-news-detail-hero"
+                     alt="@Model.Title"
+                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+            </div>
+
+            <h1 class="admin-news-detail-title mb-3">@Model.Title</h1>
+
+            <div class="admin-news-meta-wrap mb-4">
+                @if (!string.IsNullOrWhiteSpace(Model.Category))
+                {
+                    <span class="admin-news-badge">@Model.Category</span>
+                }
+
+                <span class="admin-news-meta-item">
+                    <i class="bi bi-calendar-event"></i>
+                    Ngày tạo: @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+                </span>
+
+                @if (Model.UpdatedDate.HasValue)
+                {
+                    <span class="admin-news-meta-item">
+                        <i class="bi bi-clock-history"></i>
+                        Cập nhật: @Model.UpdatedDate.Value.ToString("dd/MM/yyyy HH:mm")
+                    </span>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="detail-block">
+                    <h5 class="detail-section-title">Mô tả ngắn</h5>
+                    <div class="admin-news-description">
+                        @Model.Description
+                    </div>
+                </div>
+            }
+
+            <div class="detail-block mb-0">
+                <h5 class="detail-section-title">Nội dung bài viết</h5>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Content))
+                {
+                    <div class="admin-news-content">
+                        @Html.Raw(Model.Content)
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted">Bài viết chưa có nội dung.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Thông tin bài viết</h5>
+
+            <div class="admin-news-side-info">
+                <div class="admin-news-side-item">
+                    <span class="label">ID</span>
+                    <strong>#@Model.Id</strong>
+                </div>
+
+                <div class="admin-news-side-item">
+                    <span class="label">Slug</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Slug) ? "Chưa có" : Model.Slug)</strong>
+                </div>
+
+                <div class="admin-news-side-item">
+                    <span class="label">Danh mục</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Category) ? "Chưa phân loại" : Model.Category)</strong>
+                </div>
+
+                <div class="admin-news-side-item">
+                    <span class="label">Ngày tạo</span>
+                    <strong>@Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</strong>
+                </div>
+
+                <div class="admin-news-side-item">
+                    <span class="label">Cập nhật</span>
+                    <strong>@(Model.UpdatedDate.HasValue ? Model.UpdatedDate.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa cập nhật")</strong>
+                </div>
+            </div>
+
+            <div class="admin-news-side-actions mt-4">
+                <a asp-action="Edit"
+   asp-route-id="@Model.Id"
+   asp-route-returnUrl="@returnUrl"
+   class="btn-kita w-100">
+                    <i class="bi bi-pencil-square"></i>
+                    Chỉnh sửa bài viết
+                </a>
+                <a href="@returnUrl"
+   class="btn-kita-outline w-100 mt-2">
+                    <i class="bi bi-arrow-left"></i>
+                    Quay lại danh sách
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

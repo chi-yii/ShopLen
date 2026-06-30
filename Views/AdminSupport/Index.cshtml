@@ -1,0 +1,208 @@
+@model KitaShop.ViewModels.AdminSupportInboxViewModel
+
+@{
+    ViewData["Title"] = "Hỗ trợ khách hàng";
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<link rel="stylesheet" href="~/css/admin-support.css" asp-append-version="true" />
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Hỗ trợ khách hàng</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Trang quản trị</div>
+        <h1 class="section-title">Hỗ trợ khách hàng</h1>
+        <div class="section-desc">Theo dõi và phản hồi ticket hỗ trợ khách hàng.</div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+<div class="admin-contact-stats support-stats-row">
+    <div class="admin-contact-stat-card">
+        <div class="admin-contact-stat-label">Tổng ticket</div>
+        <div class="admin-contact-stat-value">
+            @(ViewBag.TotalTickets ?? 0)
+        </div>
+    </div>
+
+    <div class="admin-contact-stat-card">
+        <div class="admin-contact-stat-label">Chưa xử lý</div>
+        <div class="admin-contact-stat-value text-warning">
+            @(ViewBag.PendingTickets ?? 0)
+        </div>
+    </div>
+
+    <div class="admin-contact-stat-card">
+        <div class="admin-contact-stat-label">Đã phản hồi</div>
+        <div class="admin-contact-stat-value text-success">
+            @(ViewBag.RepliedTickets ?? 0)
+        </div>
+    </div>
+</div>
+<div class="admin-contact-filter-card support-filter-contact-style">
+    <form method="get"
+          asp-action="Index"
+          class="js-loading-form">
+
+        <div class="admin-contact-filter-grid">
+
+            <div class="admin-contact-filter-group">
+                <label class="admin-filter-label">Tìm kiếm</label>
+                <input type="text"
+                       name="keyword"
+                       value="@Model.Keyword"
+                       class="admin-contact-search"
+                       placeholder="Tìm mã, tên, email, mô tả..." />
+            </div>
+
+            <div class="admin-contact-filter-group">
+                <label class="admin-filter-label">Trạng thái</label>
+                <select name="status" class="admin-contact-select">
+                    <option value="">-- Tất cả --</option>
+
+                    <option value="Open" selected="@(Model.StatusFilter == "Open" ? "selected" : null)">
+                        Mới mở
+                    </option>
+
+                    <option value="Pending" selected="@(Model.StatusFilter == "Pending" ? "selected" : null)">
+                        Đang xử lý
+                    </option>
+
+                    <option value="Answered" selected="@(Model.StatusFilter == "Answered" ? "selected" : null)">
+                        Đã phản hồi
+                    </option>
+
+                    <option value="Closed" selected="@(Model.StatusFilter == "Closed" ? "selected" : null)">
+                        Đã đóng
+                    </option>
+                </select>
+            </div>
+
+            <div class="admin-contact-filter-actions">
+                <button type="submit" class="btn-kita admin-contact-btn">
+                    <i class="bi bi-funnel"></i>
+                    <span>Lọc</span>
+                </button>
+
+                <a asp-action="Index" class="admin-contact-reset">
+                    Xóa
+                </a>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<div class="support-ticket-list-page" id="supportTicketList">
+
+    <div class="support-ticket-list-head">
+        <div>
+            <h3>Danh sách ticket hỗ trợ</h3>
+            <p>Bấm vào một ticket để xem nội dung tin nhắn và phản hồi khách hàng.</p>
+        </div>
+    </div>
+
+    @if (Model.Tickets != null && Model.Tickets.Any())
+    {
+        @foreach (var ticket in Model.Tickets)
+        {
+            var ticketStatus = ticket.Status ?? "Open";
+            var ticketStatusClass = ticketStatus.ToLower();
+
+            <a asp-action="Detail"
+               asp-route-id="@ticket.Id"
+               asp-route-returnUrl="@currentUrl"
+               class="support-ticket-item support-ticket-row">
+
+                <div class="support-ticket-main">
+                    <div class="support-ticket-top">
+                        <strong>@ticket.FullName</strong>
+
+                        <span class="support-ticket-time-mobile">
+                            @((ticket.UpdatedDate ?? ticket.CreatedDate).ToString("dd/MM HH:mm"))
+                        </span>
+                    </div>
+
+                    <div class="support-ticket-subject">
+                        @ticket.Subject
+                    </div>
+
+                    <div class="support-ticket-meta">
+                        <span class="status-pill status-@ticketStatusClass">
+                            @GetStatusText(ticketStatus)
+                        </span>
+
+                        <span class="support-priority">
+                            @GetPriorityText(ticket.Priority)
+                        </span>
+
+                        <span class="support-code">
+                            @ticket.Code
+                        </span>
+                    </div>
+                </div>
+
+                <div class="support-ticket-side">
+                    <span class="support-ticket-time">
+                        @((ticket.UpdatedDate ?? ticket.CreatedDate).ToString("dd/MM HH:mm"))
+                    </span>
+
+                    <span class="support-ticket-view">
+                        Xem tin nhắn
+                        <i class="bi bi-arrow-right"></i>
+                    </span>
+                </div>
+
+            </a>
+        }
+    }
+    else
+    {
+        <div class="detail-card text-center py-5">
+            Chưa có ticket nào.
+        </div>
+    }
+</div>
+
+@functions {
+    private string GetStatusText(string? status)
+    {
+        return status switch
+        {
+            "Open" => "Mới mở",
+            "Pending" => "Đang xử lý",
+            "Answered" => "Đã phản hồi",
+            "Closed" => "Đã đóng",
+            _ => "Không xác định"
+        };
+    }
+
+    private string GetPriorityText(string? priority)
+    {
+        return priority switch
+        {
+            "Low" => "Thấp",
+            "Normal" => "Bình thường",
+            "Medium" => "Trung bình",
+            "High" => "Cao",
+            "Urgent" => "Khẩn cấp",
+            _ => priority ?? "Bình thường"
+        };
+    }
+}

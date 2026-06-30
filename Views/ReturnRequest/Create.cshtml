@@ -1,0 +1,254 @@
+@model KitaShop.Models.ReturnRequest
+
+@{
+    ViewData["Title"] = "Yêu cầu đổi trả / hoàn tiền";
+    var order = ViewBag.Order as KitaShop.Models.Order;
+
+    var maxRefundAmount = ViewBag.MaxRefundAmount != null
+        ? (decimal)ViewBag.MaxRefundAmount
+        : 0;
+
+    var refundAmountValue = Model.RefundAmount.HasValue && Model.RefundAmount.Value > 0
+        ? Model.RefundAmount.Value
+        : maxRefundAmount;
+}
+
+<div class="return-page">
+    <div class="section-heading mb-4">
+        <div>
+            <div class="section-eyebrow">Hỗ trợ sau mua</div>
+            <h1 class="section-title">Yêu cầu hỗ trợ sau mua hàng</h1>
+            <div class="section-desc">
+                Chọn phương án xử lý phù hợp nếu đơn hàng gặp vấn đề sau khi nhận hàng.
+            </div>
+        </div>
+    </div>
+
+    <div class="return-card">
+        <div class="return-order-summary">
+            <div>
+                <strong>Mã đơn:</strong> #@Model.OrderId
+            </div>
+
+            @if (order != null)
+            {
+                <div>
+                    <strong>Ngày đặt:</strong> @order.OrderDate.ToString("dd/MM/yyyy HH:mm")
+                </div>
+
+                <div>
+                    <strong>Trạng thái:</strong> @order.OrderStatus
+                </div>
+
+                <div>
+                    <strong>Số tiền có thể hoàn:</strong>
+                    @maxRefundAmount.ToString("N0")₫
+                </div>
+            }
+        </div>
+
+        <form asp-controller="ReturnRequest"
+              asp-action="Create"
+              method="post"
+              enctype="multipart/form-data"
+              class="mt-4">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="OrderId" />
+            <input type="hidden" asp-for="UserId" />
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Phương án mong muốn</label>
+                <select asp-for="RequestType"
+                        id="requestTypeSelect"
+                        class="form-select checkout-input"
+                        required>
+                    <option value="">-- Chọn phương án --</option>
+                    <option value="Đổi hàng">Đổi hàng</option>
+                    <option value="Hoàn tiền">Hoàn tiền</option>
+                </select>
+
+                <div class="form-text">
+                    Chọn “Đổi hàng” nếu muốn đổi sang sản phẩm khác. Chọn “Hoàn tiền” nếu muốn trả hàng và nhận lại tiền.
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Lý do</label>
+                <select asp-for="Reason" class="form-select checkout-input" required>
+                    <option value="">-- Chọn lý do --</option>
+                    <option value="Sản phẩm bị lỗi">Sản phẩm bị lỗi</option>
+                    <option value="Giao sai sản phẩm">Giao sai sản phẩm</option>
+                    <option value="Thiếu sản phẩm">Thiếu sản phẩm</option>
+                    <option value="Sản phẩm không giống mô tả">Sản phẩm không giống mô tả</option>
+                    <option value="Lý do khác">Lý do khác</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Mô tả chi tiết</label>
+                <textarea asp-for="Description"
+                          rows="5"
+                          class="form-control checkout-textarea"
+                          placeholder="Mô tả rõ tình trạng sản phẩm hoặc vấn đề cần shop hỗ trợ..."
+                          required></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Ảnh minh chứng nếu có</label>
+                <input type="file"
+                       name="proofImage"
+                       class="form-control checkout-input"
+                       accept="image/*" />
+
+                <div class="form-text">
+                    Có thể tải ảnh sản phẩm lỗi, sai mẫu hoặc thiếu hàng để shop xử lý nhanh hơn.
+                </div>
+            </div>
+
+            <div id="exchangeInfoBox" class="return-refund-box d-none">
+                <h5 class="return-subtitle">Thông tin đổi hàng</h5>
+
+                <div class="return-note mb-3">
+                    Shop sẽ kiểm tra yêu cầu và liên hệ để xác nhận sản phẩm/màu/phân loại muốn đổi sang.
+                    Bạn có thể ghi rõ sản phẩm muốn đổi trong phần mô tả chi tiết.
+                </div>
+            </div>
+
+            <div id="refundInfoBox" class="return-refund-box d-none">
+                <h5 class="return-subtitle">Thông tin nhận hoàn tiền</h5>
+
+                <div class="return-note mb-3">
+                    Phần này áp dụng khi khách hàng chọn hoàn tiền. Shop sẽ hoàn tiền thủ công sau khi yêu cầu được duyệt.
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Ngân hàng</label>
+                        <input asp-for="RefundBankName"
+                               id="refundBankName"
+                               class="form-control checkout-input"
+                               placeholder="Ví dụ: Vietcombank, BIDV, MB..." />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số tài khoản</label>
+                        <input asp-for="RefundAccountNumber"
+                               id="refundAccountNumber"
+                               class="form-control checkout-input"
+                               placeholder="Nhập số tài khoản nhận hoàn tiền" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tên chủ tài khoản</label>
+                        <input asp-for="RefundAccountName"
+                               id="refundAccountName"
+                               class="form-control checkout-input"
+                               placeholder="Tên chủ tài khoản" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số tiền đề nghị hoàn</label>
+
+                        <input name="RefundAmount"
+                               id="refundAmount"
+                               type="number"
+                               min="0"
+                               max="@maxRefundAmount"
+                               value="@refundAmountValue.ToString("0")"
+                               class="form-control checkout-input"
+                               placeholder="Nhập số tiền đề nghị hoàn" />
+
+                        <div class="form-text">
+                            Số tiền có thể hoàn tối đa:
+                            <strong>@maxRefundAmount.ToString("N0")₫</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="return-note mt-4">
+                Yêu cầu sẽ được chuyển đến shop để kiểm tra. Shop có thể duyệt, từ chối hoặc liên hệ thêm nếu cần bổ sung thông tin.
+            </div>
+
+            <div class="d-flex gap-3 mt-4 flex-wrap">
+                <button type="submit" class="btn-kita">
+                    Gửi yêu cầu
+                </button>
+
+                <a asp-controller="Order"
+                   asp-action="Detail"
+                   asp-route-id="@Model.OrderId"
+                   class="btn-soft">
+                    Quay lại đơn hàng
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const requestTypeSelect = document.getElementById("requestTypeSelect");
+            const refundInfoBox = document.getElementById("refundInfoBox");
+            const exchangeInfoBox = document.getElementById("exchangeInfoBox");
+
+            const refundBankName = document.getElementById("refundBankName");
+            const refundAccountNumber = document.getElementById("refundAccountNumber");
+            const refundAccountName = document.getElementById("refundAccountName");
+            const refundAmount = document.getElementById("refundAmount");
+
+            const maxRefundAmount = @maxRefundAmount.ToString("0");
+
+            function setRefundRequired(isRequired) {
+                refundBankName.required = isRequired;
+                refundAccountNumber.required = isRequired;
+                refundAccountName.required = isRequired;
+                refundAmount.required = isRequired;
+            }
+
+            function clearRefundFields() {
+                refundBankName.value = "";
+                refundAccountNumber.value = "";
+                refundAccountName.value = "";
+                refundAmount.value = "";
+            }
+
+            function updateRequestTypeBox() {
+                const value = requestTypeSelect.value;
+
+                if (value === "Hoàn tiền") {
+                    refundInfoBox.classList.remove("d-none");
+                    exchangeInfoBox.classList.add("d-none");
+
+                    setRefundRequired(true);
+
+                    if (refundAmount && (!refundAmount.value || parseFloat(refundAmount.value) <= 0)) {
+                        refundAmount.value = maxRefundAmount;
+                    }
+                }
+                else if (value === "Đổi hàng") {
+                    exchangeInfoBox.classList.remove("d-none");
+                    refundInfoBox.classList.add("d-none");
+
+                    setRefundRequired(false);
+                    clearRefundFields();
+                }
+                else {
+                    refundInfoBox.classList.add("d-none");
+                    exchangeInfoBox.classList.add("d-none");
+
+                    setRefundRequired(false);
+                    clearRefundFields();
+                }
+            }
+
+            if (requestTypeSelect && refundInfoBox) {
+                updateRequestTypeBox();
+                requestTypeSelect.addEventListener("change", updateRequestTypeBox);
+            }
+        });
+    </script>
+}

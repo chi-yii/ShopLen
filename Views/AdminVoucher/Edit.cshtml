@@ -1,0 +1,191 @@
+@model KitaShop.Models.Voucher
+@{
+    ViewData["Title"] = "Sửa mã khuyến mãi";
+    string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminVoucher") ?? "/AdminVoucher";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+
+        <li class="breadcrumb-item">
+            <a href="@returnUrl">Quản lý khuyến mãi</a>
+        </li>
+
+        <li class="breadcrumb-item active">Sửa mã khuyến mãi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Trang quản trị</div>
+        <h1 class="section-title">Cập nhật mã khuyến mãi</h1>
+    </div>
+
+    <div>
+        <a href="@returnUrl" class="btn-soft">
+            ← Quay lại danh sách
+        </a>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="admin-validation-alert" id="adminValidationAlert">
+        <div class="admin-validation-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+
+        <div>
+            <div class="admin-validation-title">Vui lòng kiểm tra lại thông tin</div>
+            <div class="admin-validation-text">
+                Một số trường bắt buộc đang bị thiếu hoặc chưa đúng định dạng.
+            </div>
+        </div>
+    </div>
+}
+
+<div class="detail-card">
+    <form asp-action="Edit"
+          method="post"
+          class="js-loading-form"
+          id="voucherEditForm">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="Id" />
+
+        <input type="hidden"
+               name="returnUrl"
+               value="@returnUrl" />
+
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Code" class="form-label fw-semibold">Mã khuyến mãi</label>
+                <input asp-for="Code"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="Code" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="DiscountType" class="form-label fw-semibold">Loại giảm giá</label>
+                <select asp-for="DiscountType" class="form-select checkout-input">
+                    <option value="Percent">Giảm theo %</option>
+                    <option value="Fixed">Giảm số tiền</option>
+                    <option value="Ship">Giảm phí vận chuyển</option>
+                </select>
+                <span asp-validation-for="DiscountType" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="DiscountValue" class="form-label fw-semibold">Giá trị giảm</label>
+                <input asp-for="DiscountValue"
+                       type="number"
+                       step="0.01"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="DiscountValue" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="MinOrderValue" class="form-label fw-semibold">Đơn tối thiểu</label>
+                <input asp-for="MinOrderValue"
+                       type="number"
+                       step="0.01"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="MinOrderValue" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="MaxDiscount" class="form-label fw-semibold">Giảm tối đa</label>
+                <input asp-for="MaxDiscount"
+                       type="number"
+                       step="0.01"
+                       class="form-control checkout-input" />
+                <div class="form-text">Có thể để trống.</div>
+                <span asp-validation-for="MaxDiscount" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Quantity" class="form-label fw-semibold">Số lượng</label>
+                <input asp-for="Quantity"
+                       type="number"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="Quantity" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="UsedCount" class="form-label fw-semibold">Đã dùng</label>
+                <input asp-for="UsedCount"
+                       type="number"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="UsedCount" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">
+                        Đang áp dụng
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="ExpiryDate" class="form-label fw-semibold">Hạn dùng</label>
+                <input asp-for="ExpiryDate"
+                       type="datetime-local"
+                       class="form-control checkout-input" />
+                <span asp-validation-for="ExpiryDate" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="voucher-require-save-box w-100">
+                    <div class="form-check">
+                        <input asp-for="RequireSaveToUse"
+                               class="form-check-input" />
+
+                        <label asp-for="RequireSaveToUse"
+                               class="form-check-label fw-semibold">
+                            Bắt buộc khách phải lưu mã mới dùng được
+                        </label>
+                    </div>
+
+                    <div class="form-text mt-1">
+                        Bỏ chọn: mã công khai, khách nhập trực tiếp vẫn áp được.
+                        Chọn: mã cá nhân/cần lưu, khách phải lưu vào tài khoản trước khi dùng.
+                    </div>
+
+                    <span asp-validation-for="RequireSaveToUse"
+                          class="text-danger validation-message"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="checkout-note-box mt-4 mb-4">
+            <div>📌 Giảm theo % không được vượt quá 100.</div>
+            <div>📌 Giảm phí ship nên dùng loại “Giảm phí vận chuyển”.</div>
+            <div>📌 Có thể để “Giảm tối đa” trống nếu không giới hạn mức giảm.</div>
+            <div>📌 Tick “Bắt buộc khách phải lưu mã mới dùng được” nếu đây là mã cá nhân/mã cần lưu.</div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="submit"
+                    class="btn-kita"
+                    data-loading-text="Đang cập nhật...">
+                Lưu cập nhật
+            </button>
+
+            <a href="@returnUrl" class="btn-kita-outline">
+                Hủy
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

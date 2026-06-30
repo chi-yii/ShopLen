@@ -1,0 +1,101 @@
+@model KitaShop.Models.Category
+@{
+    ViewData["Title"] = "Sửa danh mục";
+
+    var imagePath = string.IsNullOrWhiteSpace(Model.Image)
+        ? "/images/no-image.png"
+        : "/categories/" + Model.Image;
+
+    string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminCategory") ?? "/AdminCategory";
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị danh mục</div>
+        <h1 class="section-title">Cập nhật danh mục</h1>
+        <div class="section-desc">Chỉnh sửa thông tin danh mục sản phẩm.</div>
+    </div>
+
+    <div>
+        <a href="@returnUrl" class="btn-soft">
+            ← Quay lại danh sách
+        </a>
+    </div>
+</div>
+
+<div class="detail-card">
+    <form asp-action="Edit"
+          method="post"
+          enctype="multipart/form-data"
+          class="js-loading-form">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden"
+               name="returnUrl"
+               value="@returnUrl" />
+
+        <input type="hidden" asp-for="Id" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold">Tên danh mục</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Slug" class="form-label fw-semibold">Slug</label>
+                    <input asp-for="Slug" class="form-control" />
+                    <span asp-validation-for="Slug" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label fw-semibold">Mô tả</label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="5"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="admin-card">
+                    <div class="mb-3 text-center">
+                        <img src="@imagePath"
+                             alt="@Model.Name"
+                             style="width:100%;max-height:240px;object-fit:cover;border-radius:18px;border:1px solid #eadfd8;"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Thay ảnh danh mục</label>
+                        <input type="file"
+                               name="uploadImage"
+                               class="form-control"
+                               accept="image/*" />
+                    </div>
+
+                    <div class="admin-form-actions">
+    <button type="submit"
+            class="btn-kita admin-save-btn"
+            data-loading-text="Đang cập nhật danh mục...">
+        Cập nhật danh mục
+    </button>
+
+    <a href="@returnUrl" class="admin-cancel-btn">
+        Hủy
+    </a>
+</div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

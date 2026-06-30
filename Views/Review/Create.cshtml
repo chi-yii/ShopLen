@@ -1,0 +1,110 @@
+@{
+    ViewData["Title"] = "Đánh giá sản phẩm";
+
+    var orderDetail = ViewBag.OrderDetail as KitaShop.Models.OrderDetail;
+    int orderId = ViewBag.OrderId;
+
+    var imagePath = orderDetail == null || string.IsNullOrWhiteSpace(orderDetail.ProductImage)
+        ? "/images/no-image.png"
+        : orderDetail.ProductImage.StartsWith("/")
+            ? orderDetail.ProductImage
+            : "/products/" + orderDetail.ProductImage;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Order" asp-action="Index">Đơn hàng của tôi</a>
+        </li>
+        <li class="breadcrumb-item active">Đánh giá sản phẩm</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Đánh giá</div>
+        <h1 class="section-title">Đánh giá sản phẩm</h1>
+        <div class="section-desc">Chia sẻ cảm nhận của bạn sau khi mua sản phẩm.</div>
+    </div>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+<div class="checkout-card p-4 rounded-4">
+    @if (orderDetail != null)
+{
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <img src="@imagePath"
+             alt="@orderDetail.ProductName"
+             style="width: 90px; height: 90px; object-fit: cover; border-radius: 16px;"
+             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+        <div>
+            <h4 class="fw-bold mb-1">@orderDetail.ProductName</h4>
+            <div class="text-muted">Đơn hàng #@orderId</div>
+
+            @if (!string.IsNullOrWhiteSpace(orderDetail.SelectedColor))
+            {
+                <div class="text-muted">Màu: @orderDetail.SelectedColor</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(orderDetail.SelectedWeight))
+            {
+                <div class="text-muted">Trọng lượng: @orderDetail.SelectedWeight</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(orderDetail.SelectedDimension))
+            {
+                <div class="text-muted">Kích thước: @orderDetail.SelectedDimension</div>
+            }
+        </div>
+    </div>
+}
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+       <input type="hidden" name="productId" value="@orderDetail?.ProductId" />
+<input type="hidden" name="orderId" value="@orderId" />
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Số sao đánh giá</label>
+            <select name="rating" class="form-select checkout-input" required>
+                <option value="">-- Chọn số sao --</option>
+                <option value="5">5 sao - Rất hài lòng</option>
+                <option value="4">4 sao - Hài lòng</option>
+                <option value="3">3 sao - Bình thường</option>
+                <option value="2">2 sao - Chưa hài lòng</option>
+                <option value="1">1 sao - Không hài lòng</option>
+            </select>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Nội dung đánh giá</label>
+            <textarea name="comment"
+                      class="form-control checkout-input"
+                      rows="5"
+                      placeholder="Nhập cảm nhận của bạn về sản phẩm..."
+                      required></textarea>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-end">
+            <a asp-controller="Order"
+               asp-action="Detail"
+               asp-route-id="@orderId"
+               class="btn-soft">
+                Quay lại
+            </a>
+
+            <button type="submit" class="btn-kita">
+                Gửi đánh giá
+            </button>
+        </div>
+    </form>
+</div>

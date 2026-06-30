@@ -1,0 +1,43 @@
+<div id="chatWidget" class="chat-widget">
+    <button type="button" id="chatToggleBtn" class="chat-toggle-btn" aria-label="Mở hỗ trợ chat">
+        <i class="bi bi-chat-dots-fill"></i>
+    </button>
+
+    <div id="chatPanel" class="chat-panel d-none">
+        <div class="chat-header">
+            <div>
+                <div class="chat-title">Kita Assistant</div>
+                <div class="chat-subtitle">Hỗ trợ nhanh về sản phẩm và mua hàng</div>
+            </div>
+            <button type="button" id="chatCloseBtn" class="chat-close-btn" aria-label="Đóng chat">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+            <div class="chat-message bot">
+                <div class="chat-bubble">
+                    Chào bạn, mình có thể hỗ trợ về sản phẩm, khuyến mãi, phí ship và đơn hàng.
+                </div>
+            </div>
+
+            <div class="chat-suggestions">
+    <button type="button" class="chat-suggestion-btn">Người mới nên mua gì?</button>
+    <button type="button" class="chat-suggestion-btn">Tư vấn chọn len</button>
+    <button type="button" class="chat-suggestion-btn">Phí ship bao nhiêu?</button>
+    <button type="button" class="chat-suggestion-btn">Tra cứu đơn</button>
+</div>
+        </div>
+
+        <form id="chatForm" class="chat-input-wrap">
+            <input type="text"
+                   id="chatInput"
+                   class="chat-input"
+                   placeholder="Nhập câu hỏi của bạn..."
+                   autocomplete="off" />
+            <button type="submit" class="chat-send-btn">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </div>
+</div>

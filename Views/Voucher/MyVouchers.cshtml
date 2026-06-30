@@ -1,0 +1,314 @@
+@model IEnumerable<KitaShop.ViewModels.MyVoucherItemViewModel>
+@{
+    ViewData["Title"] = "Kho mã của tôi";
+
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Voucher" asp-action="Index">Khuyến mãi</a>
+        </li>
+        <li class="breadcrumb-item active">Kho mã của tôi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Tài khoản</div>
+        <h1 class="section-title">Kho mã của tôi</h1>
+        <div class="section-desc">
+            Các mã bạn đã lưu. Mã còn hiệu lực và đủ điều kiện có thể được dùng khi thanh toán.
+        </div>
+    </div>
+
+    <div>
+        <a asp-controller="Voucher"
+           asp-action="Index"
+           class="btn-soft">
+            <i class="bi bi-ticket-perforated"></i>
+            Xem thêm mã
+        </a>
+    </div>
+</div>
+
+<div class="voucher-page-wrap">
+    @if (Model.Any())
+    {
+        <div class="voucher-grid-modern">
+            @foreach (var item in Model)
+            {
+                string discountText = item.DiscountType == "Percent"
+                    ? $"Giảm {item.DiscountValue:N0}%"
+                    : item.DiscountType == "Fixed"
+                        ? $"Giảm {item.DiscountValue:N0}₫"
+                        : $"Giảm phí ship {item.DiscountValue:N0}₫";
+
+                bool isExpired = item.ExpiryDate.HasValue && item.ExpiryDate.Value < DateTime.Now;
+                bool isOutOfStock = item.UsedCount >= item.Quantity;
+                bool canUse = item.IsActive && !item.IsUsed && !isExpired && !isOutOfStock;
+
+                string voucherTypeClass = item.DiscountType == "Percent"
+                    ? "voucher-type-percent"
+                    : item.DiscountType == "Fixed"
+                        ? "voucher-type-fixed"
+                        : "voucher-type-ship";
+
+                <div class="voucher-card-modern @voucherTypeClass @(isExpired || isOutOfStock || !item.IsActive ? "voucher-card-expired" : "") @(item.IsUsed ? "voucher-card-used" : "")">
+                    <div class="voucher-card-accent"></div>
+
+                    <div class="voucher-card-header">
+                        <div class="voucher-card-code-wrap">
+                            <div class="voucher-card-code">@item.Code</div>
+
+                            <div class="d-flex gap-2 flex-wrap mt-2">
+                                @if (canUse)
+                                {
+                                    <span class="voucher-status-badge available">
+                                        <i class="bi bi-patch-check-fill"></i>
+                                        Có thể sử dụng
+                                    </span>
+                                }
+                                else if (item.IsUsed)
+                                {
+                                    <span class="voucher-status-badge used">
+                                        <i class="bi bi-check2-circle"></i>
+                                        Đã sử dụng
+                                    </span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="voucher-status-badge expired">
+                                        <i class="bi bi-clock-history"></i>
+                                        Đã hết hạn
+                                    </span>
+                                }
+                                else if (isOutOfStock)
+                                {
+                                    <span class="voucher-status-badge inactive">
+                                        <i class="bi bi-slash-circle"></i>
+                                        Hết lượt dùng
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="voucher-status-badge inactive">
+                                        <i class="bi bi-slash-circle"></i>
+                                        Không khả dụng
+                                    </span>
+                                }
+
+                                @if (item.RequireSaveToUse)
+                                {
+                                    <span class="badge bg-warning text-dark rounded-pill">
+                                        <i class="bi bi-bookmark-lock"></i>
+                                        Cần lưu mới dùng
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success rounded-pill">
+                                        <i class="bi bi-unlock"></i>
+                                        Mã công khai
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="voucher-card-body">
+                        <div class="voucher-card-value">@discountText</div>
+
+                        <div class="voucher-card-info">
+                            <div class="voucher-info-row">
+                                <div class="voucher-info-left">
+                                    <span class="voucher-info-icon">
+                                        <i class="bi bi-cart3"></i>
+                                    </span>
+                                    <span class="voucher-info-label">Đơn tối thiểu</span>
+                                </div>
+                                <span class="voucher-info-value">@item.MinOrderValue.ToString("N0")₫</span>
+                            </div>
+
+                            @if (item.MaxDiscount.HasValue)
+                            {
+                                <div class="voucher-info-row">
+                                    <div class="voucher-info-left">
+                                        <span class="voucher-info-icon">
+                                            <i class="bi bi-tags"></i>
+                                        </span>
+                                        <span class="voucher-info-label">Giảm tối đa</span>
+                                    </div>
+                                    <span class="voucher-info-value">@item.MaxDiscount.Value.ToString("N0")₫</span>
+                                </div>
+                            }
+
+                            <div class="voucher-info-row">
+                                <div class="voucher-info-left">
+                                    <span class="voucher-info-icon">
+                                        <i class="bi bi-ticket-perforated"></i>
+                                    </span>
+                                    <span class="voucher-info-label">Lượt dùng</span>
+                                </div>
+                                <span class="voucher-info-value">
+                                    @item.UsedCount/@item.Quantity
+                                </span>
+                            </div>
+
+                            <div class="voucher-info-row">
+                                <div class="voucher-info-left">
+                                    <span class="voucher-info-icon">
+                                        <i class="bi bi-bookmark-check"></i>
+                                    </span>
+                                    <span class="voucher-info-label">Ngày lưu</span>
+                                </div>
+                                <span class="voucher-info-value">@item.SavedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+
+                            @if (item.ExpiryDate.HasValue)
+                            {
+                                <div class="voucher-info-row">
+                                    <div class="voucher-info-left">
+                                        <span class="voucher-info-icon">
+                                            <i class="bi bi-calendar-event"></i>
+                                        </span>
+                                        <span class="voucher-info-label">HSD</span>
+                                    </div>
+                                    <span class="voucher-info-value">@item.ExpiryDate.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+
+                            <div class="voucher-info-row">
+                                <div class="voucher-info-left">
+                                    <span class="voucher-info-icon">
+                                        <i class="bi bi-info-circle"></i>
+                                    </span>
+                                    <span class="voucher-info-label">Cách dùng</span>
+                                </div>
+
+                                @if (item.RequireSaveToUse)
+                                {
+                                    <span class="voucher-info-value text-warning">
+                                        Phải lưu trước
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="voucher-info-value text-success">
+                                        Có thể nhập trực tiếp
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="voucher-card-footer">
+                        @if (canUse)
+                        {
+                            <a asp-controller="Order"
+                               asp-action="Checkout"
+                               class="btn-voucher-solid">
+                                <i class="bi bi-bag-check"></i>
+                                Dùng khi thanh toán
+                            </a>
+                        }
+                        else if (item.IsUsed)
+                        {
+                            <button type="button" class="btn-voucher-outline" disabled>
+                                <i class="bi bi-check2-circle"></i>
+                                Đã sử dụng
+                            </button>
+                        }
+                        else if (isExpired)
+                        {
+                            <button type="button" class="btn-voucher-outline" disabled>
+                                <i class="bi bi-clock-history"></i>
+                                Hết hạn
+                            </button>
+                        }
+                        else if (isOutOfStock)
+                        {
+                            <button type="button" class="btn-voucher-outline" disabled>
+                                <i class="bi bi-slash-circle"></i>
+                                Hết lượt dùng
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn-voucher-outline" disabled>
+                                <i class="bi bi-slash-circle"></i>
+                                Không khả dụng
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav class="kita-pagination-wrap" aria-label="My voucher pagination">
+                <ul class="kita-pagination">
+                    <li>
+                        @if (currentPage > 1)
+                        {
+                            <a class="kita-page-link kita-page-arrow"
+                               asp-action="MyVouchers"
+                               asp-route-page="@(currentPage - 1)">
+                                ‹
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="kita-page-link kita-page-arrow disabled">‹</span>
+                        }
+                    </li>
+
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li>
+                            <a class="kita-page-link @(currentPage == i ? "active" : "")"
+                               asp-action="MyVouchers"
+                               asp-route-page="@i">
+                                @i
+                            </a>
+                        </li>
+                    }
+
+                    <li>
+                        @if (currentPage < totalPages)
+                        {
+                            <a class="kita-page-link kita-page-arrow"
+                               asp-action="MyVouchers"
+                               asp-route-page="@(currentPage + 1)">
+                                ›
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="kita-page-link kita-page-arrow disabled">›</span>
+                        }
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="empty-state py-5">
+            <div class="empty-state-icon">🎫</div>
+            <h5 class="empty-state-title">Bạn chưa lưu mã nào</h5>
+            <p class="empty-state-text">Hãy xem danh sách khuyến mãi và lưu mã để dùng khi thanh toán.</p>
+            <div class="empty-state-actions">
+                <a asp-controller="Voucher" asp-action="Index" class="btn-kita">
+                    Xem khuyến mãi
+                </a>
+            </div>
+        </div>
+    }
+</div>

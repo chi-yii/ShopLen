@@ -1,0 +1,127 @@
+@model IEnumerable<KitaShop.Models.Order>
+
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Đơn hàng của tôi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Tài khoản</div>
+        <h1 class="section-title">Đơn hàng của tôi</h1>
+        <div class="section-desc">Theo dõi quá trình xử lý đơn hàng và xem lại thông tin mua sắm.</div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+@if (Model.Any())
+{
+    <div class="my-order-list">
+        @foreach (var order in Model)
+        {
+            string orderStatusText = order.OrderStatus switch
+            {
+                "Pending" => "Chờ xử lý",
+                "Confirmed" => "Đã xác nhận",
+                "Shipping" => "Đang giao",
+                "Completed" => "Hoàn thành",
+                "Cancelled" => "Đã hủy",
+                _ => order.OrderStatus
+            };
+
+            string paymentStatusText = order.PaymentStatus switch
+            {
+                "Paid" => "Đã thanh toán",
+                "Unpaid" => "Chưa thanh toán",
+                "Refunded" => "Đã hoàn tiền",
+                _ => order.PaymentStatus
+            };
+
+            <div class="my-order-card">
+                <div class="my-order-top">
+                    <div>
+                        <div class="my-order-id">Đơn hàng #@order.Id</div>
+                        <div class="my-order-date">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+
+                    <div class="my-order-status-wrap">
+                        <span class="status-pill status-@order.OrderStatus.ToLower()">
+                            @orderStatusText
+                        </span>
+                    </div>
+                </div>
+
+                <div class="my-order-body">
+                    <div class="my-order-info">
+                        <div><strong>Người nhận:</strong> @order.FullName</div>
+                        <div><strong>SĐT:</strong> @order.Phone</div>
+                        <div><strong>Địa chỉ:</strong> @order.Address</div>
+                        <div><strong>Thanh toán:</strong> @order.PaymentMethod - @paymentStatusText</div>
+
+                        @if (order.OrderStatus == "Cancelled")
+                        {
+                            <div class="mt-2 text-danger">
+                                <strong>Lý do hủy:</strong>
+                                @(string.IsNullOrWhiteSpace(order.CancelReason) ? "Chưa có lý do" : order.CancelReason)
+                            </div>
+                        }
+                    </div>
+
+                    <div class="my-order-total">
+                        <span>Tổng tiền</span>
+                        <strong>@order.TotalMoney.ToString("N0")₫</strong>
+                    </div>
+                </div>
+
+                <div class="my-order-actions">
+                    <a asp-action="Detail"
+                       asp-route-id="@order.Id"
+                       class="btn-soft">
+                        Xem chi tiết
+                    </a>
+
+                    @if (order.OrderStatus == "Pending")
+                    {
+                        <a asp-controller="Order"
+                           asp-action="Detail"
+                           asp-route-id="@order.Id"
+                           class="btn btn-outline-danger rounded-pill px-4">
+                            Hủy đơn
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state">
+        <div class="empty-state-icon">📦</div>
+        <h5 class="empty-state-title">Bạn chưa có đơn hàng nào</h5>
+        <p class="empty-state-text">
+            Các đơn hàng sau khi đặt thành công sẽ hiển thị tại đây để bạn tiện theo dõi trạng thái xử lý và lịch sử mua sắm.
+        </p>
+
+        <div class="empty-state-actions">
+            <a asp-controller="Product" asp-action="Index" class="btn-kita">Mua sắm ngay</a>
+        </div>
+    </div>
+}

@@ -1,0 +1,398 @@
+@model KitaShop.ViewModels.ProfileUpdateViewModel
+@{
+    ViewData["Title"] = "Hồ sơ của tôi";
+    var avatarPath = string.IsNullOrWhiteSpace(Model.Avatar)
+        ? "/images/avatars/default-avatar.png"
+        : "/images/avatars/" + Model.Avatar;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Hồ sơ của tôi</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Tài khoản</div>
+        <h1 class="section-title">Hồ sơ của tôi</h1>
+        <div class="section-desc">Cập nhật thông tin cá nhân để mua sắm thuận tiện hơn.</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="detail-card h-100 text-center">
+            <img src="@avatarPath"
+                 alt="Ảnh đại diện"
+                 class="profile-avatar mb-3"
+                 onerror="this.onerror=null;this.src='/images/avatars/default-avatar.png';" />
+
+            <h5 class="detail-section-title mb-3">Thông tin tài khoản</h5>
+            <p><strong>Tên đăng nhập:</strong> @Model.Username</p>
+            <p><strong>Vai trò:</strong> @Model.Role</p>
+            <p><strong>Ngày tạo:</strong> @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</p>
+
+            <div class="mt-4">
+                <a asp-action="ChangePassword" class="btn-soft w-100 text-center">Đổi mật khẩu</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="detail-card">
+            <form asp-action="Profile"
+                  method="post"
+                  enctype="multipart/form-data"
+                  class="js-loading-form"
+                  id="profileForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Ảnh đại diện</label>
+                    <input type="file" name="uploadAvatar" class="form-control checkout-input" accept="image/*" />
+                    <div class="form-text">Chấp nhận JPG, JPEG, PNG, WEBP. Tối đa 2MB.</div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                        <input asp-for="FullName" class="form-control checkout-input" />
+                        <span asp-validation-for="FullName" class="text-danger validation-message"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                        <input asp-for="Email" class="form-control checkout-input" />
+                        <span asp-validation-for="Email" class="text-danger validation-message"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                        <input asp-for="Phone"
+                               class="form-control checkout-input"
+                               inputmode="numeric"
+                               pattern="0[0-9]{9}"
+                               maxlength="10"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                        <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input asp-for="Username" class="form-control checkout-input" readonly />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Địa chỉ</label>
+
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <select id="profileProvince" class="form-select checkout-input">
+                                    <option value="">Đang tải tỉnh/thành...</option>
+                                </select>
+                                <span asp-validation-for="ProvinceCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <select id="profileWard" class="form-select checkout-input" disabled>
+                                    <option value="">Chọn xã/phường/đặc khu</option>
+                                </select>
+                                <span asp-validation-for="WardCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <input id="profileAddressDetail"
+                                       class="form-control checkout-input"
+                                       placeholder="Số nhà, tên đường, thôn/khu phố..."
+                                       value="@Model.AddressDetail" />
+                                <span asp-validation-for="AddressDetail" class="text-danger validation-message"></span>
+                            </div>
+                        </div>
+
+                        <div class="checkout-note-box mt-3">
+                            <div><strong>Địa chỉ hoàn chỉnh:</strong></div>
+                            <div id="profileAddressPreview" class="mt-1 text-muted">
+                                @(string.IsNullOrWhiteSpace(Model.Address) ? "Chưa hoàn tất địa chỉ." : Model.Address)
+                            </div>
+                        </div>
+
+                        <input asp-for="ProvinceCode" id="ProfileProvinceCode" type="hidden" />
+                        <input asp-for="DistrictCode" id="ProfileDistrictCode" type="hidden" />
+                        <input asp-for="WardCode" id="ProfileWardCode" type="hidden" />
+                        <input asp-for="AddressDetail" id="ProfileAddressDetailHidden" type="hidden" />
+                        <input asp-for="Address" id="profileFullAddress" type="hidden" />
+
+                        <span asp-validation-for="Address" class="text-danger validation-message"></span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="btn-kita mt-4"
+                        data-loading-text="Đang cập nhật...">
+                    Lưu thay đổi
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const PROFILE_PROVINCES_API = "/data/provinces-2025.json";
+        const PROFILE_WARDS_API = "/data/wards-2025.json";
+
+        let profileProvincesData = [];
+        let profileWardsData = [];
+
+        const provinceSelect = document.getElementById("profileProvince");
+        const wardSelect = document.getElementById("profileWard");
+        const detailInput = document.getElementById("profileAddressDetail");
+
+        const provinceHidden = document.getElementById("ProfileProvinceCode");
+        const districtHidden = document.getElementById("ProfileDistrictCode");
+        const wardHidden = document.getElementById("ProfileWardCode");
+        const detailHidden = document.getElementById("ProfileAddressDetailHidden");
+        const fullAddressInput = document.getElementById("profileFullAddress");
+        const preview = document.getElementById("profileAddressPreview");
+
+        const oldProvince = "@(Model.ProvinceCode ?? "")";
+        const oldWard = "@(Model.WardCode ?? "")";
+
+        function padProvinceCode(code) {
+            if (!code) return "";
+            return String(code).padStart(2, "0");
+        }
+
+        function getProvinceCode(province) {
+            return String(province.id ?? province.code ?? "").padStart(2, "0");
+        }
+
+        function getWardCode(ward) {
+            const code = ward.id ?? ward.code ?? "";
+            const text = String(code);
+
+            return /^[0-9]+$/.test(text)
+                ? text.padStart(5, "0")
+                : text;
+        }
+
+        function getProvinceName(province) {
+            return province.name ?? province.fullName ?? province.full_name ?? "";
+        }
+
+        function getWardName(ward) {
+            return ward.name ?? ward.fullName ?? ward.full_name ?? "";
+        }
+
+        function getProvinceParentCode(ward) {
+            return String(
+                ward.provinceId ??
+                ward.province_id ??
+                ward.provinceCode ??
+                ward.province_code ??
+                ""
+            ).padStart(2, "0");
+        }
+
+        function getProvinceDisplayName(province) {
+            const code = getProvinceCode(province);
+            const name = getProvinceName(province);
+
+            const cityCodes = ["01", "31", "46", "48", "79", "92"];
+
+            if (!name) return "";
+
+            if (name.startsWith("Thành phố") || name.startsWith("Tỉnh")) {
+                return name;
+            }
+
+            return cityCodes.includes(code)
+                ? `Thành phố ${name}`
+                : `Tỉnh ${name}`;
+        }
+
+        function getSelectedText(selectEl) {
+            if (!selectEl || !selectEl.value) return "";
+            return selectEl.options[selectEl.selectedIndex]?.text || "";
+        }
+
+        function updateProfileFullAddress() {
+            const provinceText = getSelectedText(provinceSelect);
+            const wardText = getSelectedText(wardSelect);
+            const detailText = detailInput ? detailInput.value.trim() : "";
+
+            if (provinceHidden) {
+                provinceHidden.value = provinceSelect ? provinceSelect.value : "";
+            }
+
+            if (districtHidden) {
+                districtHidden.value = "";
+            }
+
+            if (wardHidden) {
+                wardHidden.value = wardSelect ? wardSelect.value : "";
+            }
+
+            if (detailHidden) {
+                detailHidden.value = detailText;
+            }
+
+            const full = [detailText, wardText, provinceText]
+                .filter(Boolean)
+                .join(", ");
+
+            if (fullAddressInput) {
+                fullAddressInput.value = full;
+            }
+
+            if (preview) {
+                preview.textContent = full || "Chưa hoàn tất địa chỉ.";
+            }
+        }
+
+        async function loadProfileProvinces() {
+            try {
+                const [provinceRes, wardRes] = await Promise.all([
+                    fetch(PROFILE_PROVINCES_API),
+                    fetch(PROFILE_WARDS_API)
+                ]);
+
+                profileProvincesData = await provinceRes.json();
+                profileWardsData = await wardRes.json();
+
+                if (!Array.isArray(profileProvincesData)) profileProvincesData = [];
+                if (!Array.isArray(profileWardsData)) profileWardsData = [];
+
+                if (!provinceSelect) return;
+
+                provinceSelect.innerHTML = `<option value="">Chọn tỉnh/thành</option>`;
+
+                profileProvincesData.forEach(p => {
+                    const code = getProvinceCode(p);
+                    const name = getProvinceDisplayName(p);
+
+                    provinceSelect.innerHTML += `<option value="${code}">${name}</option>`;
+                });
+
+                const normalizedOldProvince = padProvinceCode(oldProvince);
+
+                if (normalizedOldProvince) {
+                    provinceSelect.value = normalizedOldProvince;
+
+                    if (provinceHidden) {
+                        provinceHidden.value = normalizedOldProvince;
+                    }
+
+                    loadProfileWardsByProvince(normalizedOldProvince, oldWard);
+                } else {
+                    if (wardSelect) {
+                        wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+                        wardSelect.disabled = true;
+                    }
+                }
+
+                updateProfileFullAddress();
+            } catch (error) {
+                console.error("Không tải được dữ liệu địa chỉ:", error);
+
+                if (provinceSelect) {
+                    provinceSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                }
+
+                if (wardSelect) {
+                    wardSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                    wardSelect.disabled = true;
+                }
+            }
+        }
+
+        function loadProfileWardsByProvince(provinceCode, selectedWard = "") {
+            if (!wardSelect) return;
+
+            wardSelect.disabled = true;
+            wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+
+            if (!provinceCode) {
+                return;
+            }
+
+            const normalizedProvinceCode = padProvinceCode(provinceCode);
+
+            const wards = profileWardsData.filter(w => {
+                return getProvinceParentCode(w) === normalizedProvinceCode;
+            });
+
+            if (!wards.length) {
+                wardSelect.innerHTML = `<option value="">Không có dữ liệu xã/phường</option>`;
+                return;
+            }
+
+            wards.forEach(w => {
+                const code = getWardCode(w);
+                const name = getWardName(w);
+
+                wardSelect.innerHTML += `<option value="${code}">${name}</option>`;
+            });
+
+            wardSelect.disabled = false;
+
+            if (selectedWard) {
+                const selectedCode = /^[0-9]+$/.test(String(selectedWard))
+                    ? String(selectedWard).padStart(5, "0")
+                    : String(selectedWard);
+
+                wardSelect.value = selectedCode;
+
+                if (wardHidden) {
+                    wardHidden.value = selectedCode;
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadProfileProvinces();
+
+            if (provinceSelect) {
+                provinceSelect.addEventListener("change", function () {
+                    if (provinceHidden) provinceHidden.value = this.value;
+                    if (districtHidden) districtHidden.value = "";
+                    if (wardHidden) wardHidden.value = "";
+
+                    loadProfileWardsByProvince(this.value);
+                    updateProfileFullAddress();
+                });
+            }
+
+            if (wardSelect) {
+                wardSelect.addEventListener("change", function () {
+                    if (wardHidden) wardHidden.value = this.value;
+                    updateProfileFullAddress();
+                });
+            }
+
+            if (detailInput) {
+                detailInput.addEventListener("input", function () {
+                    if (detailHidden) detailHidden.value = this.value.trim();
+                    updateProfileFullAddress();
+                });
+            }
+
+            const profileForm = document.getElementById("profileForm");
+
+            if (profileForm) {
+                profileForm.addEventListener("submit", function () {
+                    updateProfileFullAddress();
+                });
+            }
+        });
+    </script>
+}

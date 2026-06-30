@@ -1,0 +1,449 @@
+@model KitaShop.ViewModels.EditUserViewModel
+
+@{
+    ViewData["Title"] = "Sửa người dùng";
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-action="Index">Quản lý người dùng</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-action="Detail" asp-route-id="@Model.Id">Chi tiết người dùng</a>
+            </li>
+            <li class="breadcrumb-item active">Sửa tài khoản</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị người dùng</div>
+            <h1 class="admin-manage-title">Sửa tài khoản</h1>
+            <p class="admin-manage-desc">
+                Cập nhật thông tin cá nhân, vai trò và trạng thái hoạt động của tài khoản.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+            <a asp-action="Detail"
+               asp-route-id="@Model.Id"
+               asp-route-returnUrl="@ViewBag.ReturnUrl"
+               class="btn-kita-outline admin-reset-btn">
+                ← Quay lại chi tiết
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <form asp-action="Edit"
+              method="post"
+              class="js-loading-form"
+              id="editUserForm">
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <input type="hidden" asp-for="Id" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="detail-card h-100">
+                        <h5 class="fw-bold mb-3">Thông tin đăng nhập</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tên đăng nhập</label>
+                            <input asp-for="Username"
+                                   class="form-control checkout-input"
+                                   readonly />
+                            <div class="form-text">
+                                Tên đăng nhập không nên thay đổi sau khi tạo tài khoản.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Role" class="form-label fw-semibold">Vai trò</label>
+                            <select asp-for="Role" class="form-select checkout-input">
+                                <option value="User">User - Khách hàng</option>
+                                <option value="Staff">Staff - Nhân viên</option>
+                                <option value="Admin">Admin - Quản trị viên</option>
+                            </select>
+                            <span asp-validation-for="Role" class="text-danger validation-message"></span>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="IsDeleted" class="form-label fw-semibold">Trạng thái</label>
+                            <select asp-for="IsDeleted" class="form-select checkout-input">
+                                <option value="false">Đang hoạt động</option>
+                                <option value="true">Đã khóa</option>
+                            </select>
+                            <span asp-validation-for="IsDeleted" class="text-danger validation-message"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="detail-card mb-4">
+                        <h5 class="fw-bold mb-3">Thông tin cá nhân</h5>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label fw-semibold">Họ tên</label>
+                                <input asp-for="FullName"
+                                       class="form-control checkout-input"
+                                       placeholder="Nhập họ tên" />
+                                <span asp-validation-for="FullName" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                                <input asp-for="Phone"
+                                       class="form-control checkout-input"
+                                       inputmode="numeric"
+                                       pattern="0[0-9]{9}"
+                                       maxlength="10"
+                                       placeholder="Ví dụ: 0912345678"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                                <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                                <input asp-for="Email"
+                                       class="form-control checkout-input"
+                                       placeholder="Nhập email" />
+                                <span asp-validation-for="Email" class="text-danger validation-message"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-card">
+                        <h5 class="fw-bold mb-3">Địa chỉ</h5>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
+                                <select id="editProvince" class="form-select checkout-input">
+                                    <option value="">Đang tải tỉnh/thành...</option>
+                                </select>
+                                <span asp-validation-for="ProvinceCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Xã / Phường / Đặc khu</label>
+                                <select id="editWard" class="form-select checkout-input" disabled>
+                                    <option value="">Chọn xã/phường/đặc khu</option>
+                                </select>
+                                <span asp-validation-for="WardCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label asp-for="AddressDetail" class="form-label fw-semibold">Địa chỉ chi tiết</label>
+                                <input asp-for="AddressDetail"
+                                       id="editAddressDetail"
+                                       class="form-control checkout-input"
+                                       placeholder="Số nhà, tên đường, thôn/khu phố..." />
+                                <span asp-validation-for="AddressDetail" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="checkout-note-box mt-1">
+                                    <div><strong>Địa chỉ hoàn chỉnh:</strong></div>
+                                    <div id="editAddressPreview" class="mt-1 text-muted">
+                                        @(string.IsNullOrWhiteSpace(Model.Address) ? "Chưa hoàn tất địa chỉ." : Model.Address)
+                                    </div>
+                                </div>
+
+                                <div class="form-text mt-2">
+                                    Nếu tài khoản cũ đang dùng địa chỉ theo quận/huyện cũ, bạn chỉ cần chọn lại tỉnh/thành và xã/phường mới rồi lưu.
+                                </div>
+                            </div>
+
+                            <input asp-for="ProvinceCode" id="EditProvinceCode" type="hidden" />
+                            <input asp-for="DistrictCode" id="EditDistrictCode" type="hidden" />
+                            <input asp-for="WardCode" id="EditWardCode" type="hidden" />
+                            <input asp-for="Address" id="editFullAddress" type="hidden" />
+
+                            <span asp-validation-for="Address" class="text-danger validation-message"></span>
+                            <span asp-validation-for="DistrictCode" class="text-danger validation-message"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 flex-wrap mt-4">
+                <a asp-action="Detail"
+                   asp-route-id="@Model.Id"
+                   asp-route-returnUrl="@ViewBag.ReturnUrl"
+                   class="btn-kita-outline">
+                    Hủy
+                </a>
+
+                <button type="submit"
+                        class="btn-kita"
+                        data-loading-text="Đang lưu...">
+                    <i class="bi bi-save"></i>
+                    Lưu thay đổi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const EDIT_PROVINCES_API = "/data/provinces-2025.json";
+        const EDIT_WARDS_API = "/data/wards-2025.json";
+
+        let editProvincesData = [];
+        let editWardsData = [];
+
+        const provinceSelect = document.getElementById("editProvince");
+        const wardSelect = document.getElementById("editWard");
+        const detailInput = document.getElementById("editAddressDetail");
+
+        const provinceHidden = document.getElementById("EditProvinceCode");
+        const districtHidden = document.getElementById("EditDistrictCode");
+        const wardHidden = document.getElementById("EditWardCode");
+        const fullAddressInput = document.getElementById("editFullAddress");
+        const preview = document.getElementById("editAddressPreview");
+
+        const oldProvince = "@(Model.ProvinceCode ?? "")";
+        const oldWard = "@(Model.WardCode ?? "")";
+        const existingAddress = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Address ?? ""));
+
+        function padProvinceCode(code) {
+            if (!code) return "";
+            return String(code).padStart(2, "0");
+        }
+
+        function getProvinceCode(province) {
+            return String(province.id ?? province.code ?? "").padStart(2, "0");
+        }
+
+        function getWardCode(ward) {
+            const code = ward.id ?? ward.code ?? "";
+            const text = String(code);
+
+            return /^[0-9]+$/.test(text)
+                ? text.padStart(5, "0")
+                : text;
+        }
+
+        function getProvinceName(province) {
+            return province.name ?? province.fullName ?? province.full_name ?? "";
+        }
+
+        function getWardName(ward) {
+            return ward.name ?? ward.fullName ?? ward.full_name ?? "";
+        }
+
+        function getProvinceParentCode(ward) {
+            return String(
+                ward.provinceId ??
+                ward.province_id ??
+                ward.provinceCode ??
+                ward.province_code ??
+                ""
+            ).padStart(2, "0");
+        }
+
+        function getProvinceDisplayName(province) {
+            const code = getProvinceCode(province);
+            const name = getProvinceName(province);
+
+            const cityCodes = ["01", "31", "46", "48", "79", "92"];
+
+            if (!name) return "";
+
+            if (name.startsWith("Thành phố") || name.startsWith("Tỉnh")) {
+                return name;
+            }
+
+            return cityCodes.includes(code)
+                ? `Thành phố ${name}`
+                : `Tỉnh ${name}`;
+        }
+
+        function getSelectedText(selectEl) {
+            if (!selectEl || !selectEl.value) return "";
+            return selectEl.options[selectEl.selectedIndex]?.text || "";
+        }
+
+        function updateEditAddress(preserveExistingWhenEmpty = false) {
+            const provinceText = getSelectedText(provinceSelect);
+            const wardText = getSelectedText(wardSelect);
+            const detailText = detailInput ? detailInput.value.trim() : "";
+
+            if (provinceHidden) {
+                provinceHidden.value = provinceSelect ? provinceSelect.value : "";
+            }
+
+            if (districtHidden) {
+                districtHidden.value = "";
+            }
+
+            if (wardHidden) {
+                wardHidden.value = wardSelect ? wardSelect.value : "";
+            }
+
+            const newFull = [detailText, wardText, provinceText]
+                .filter(Boolean)
+                .join(", ");
+
+            const finalAddress = newFull || (preserveExistingWhenEmpty ? existingAddress : "");
+
+            if (fullAddressInput) {
+                fullAddressInput.value = finalAddress;
+            }
+
+            if (preview) {
+                preview.textContent = finalAddress || "Chưa hoàn tất địa chỉ.";
+            }
+        }
+
+        async function loadEditProvinces() {
+            try {
+                const [provinceRes, wardRes] = await Promise.all([
+                    fetch(EDIT_PROVINCES_API),
+                    fetch(EDIT_WARDS_API)
+                ]);
+
+                editProvincesData = await provinceRes.json();
+                editWardsData = await wardRes.json();
+
+                if (!Array.isArray(editProvincesData)) editProvincesData = [];
+                if (!Array.isArray(editWardsData)) editWardsData = [];
+
+                if (!provinceSelect) return;
+
+                provinceSelect.innerHTML = `<option value="">Chọn tỉnh/thành</option>`;
+
+                editProvincesData.forEach(p => {
+                    const code = getProvinceCode(p);
+                    const name = getProvinceDisplayName(p);
+
+                    provinceSelect.innerHTML += `<option value="${code}">${name}</option>`;
+                });
+
+                const normalizedOldProvince = padProvinceCode(oldProvince);
+
+                if (normalizedOldProvince) {
+                    provinceSelect.value = normalizedOldProvince;
+
+                    if (provinceHidden) {
+                        provinceHidden.value = normalizedOldProvince;
+                    }
+
+                    loadEditWardsByProvince(normalizedOldProvince, oldWard);
+                } else {
+                    if (wardSelect) {
+                        wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+                        wardSelect.disabled = true;
+                    }
+                }
+
+                updateEditAddress(true);
+            } catch (error) {
+                console.error("Không tải được dữ liệu địa chỉ:", error);
+
+                if (provinceSelect) {
+                    provinceSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                }
+
+                if (wardSelect) {
+                    wardSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+                    wardSelect.disabled = true;
+                }
+
+                updateEditAddress(true);
+            }
+        }
+
+        function loadEditWardsByProvince(provinceCode, selectedWard = "") {
+            if (!wardSelect) return;
+
+            wardSelect.disabled = true;
+            wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+
+            if (!provinceCode) {
+                return;
+            }
+
+            const normalizedProvinceCode = padProvinceCode(provinceCode);
+
+            const wards = editWardsData.filter(w => {
+                return getProvinceParentCode(w) === normalizedProvinceCode;
+            });
+
+            if (!wards.length) {
+                wardSelect.innerHTML = `<option value="">Không có dữ liệu xã/phường</option>`;
+                return;
+            }
+
+            wards.forEach(w => {
+                const code = getWardCode(w);
+                const name = getWardName(w);
+
+                wardSelect.innerHTML += `<option value="${code}">${name}</option>`;
+            });
+
+            wardSelect.disabled = false;
+
+            if (selectedWard) {
+                const selectedCode = /^[0-9]+$/.test(String(selectedWard))
+                    ? String(selectedWard).padStart(5, "0")
+                    : String(selectedWard);
+
+                wardSelect.value = selectedCode;
+
+                if (wardHidden) {
+                    wardHidden.value = selectedCode;
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadEditProvinces();
+
+            if (provinceSelect) {
+                provinceSelect.addEventListener("change", function () {
+                    if (provinceHidden) provinceHidden.value = this.value;
+                    if (districtHidden) districtHidden.value = "";
+                    if (wardHidden) wardHidden.value = "";
+
+                    loadEditWardsByProvince(this.value);
+                    updateEditAddress(false);
+                });
+            }
+
+            if (wardSelect) {
+                wardSelect.addEventListener("change", function () {
+                    if (wardHidden) wardHidden.value = this.value;
+                    updateEditAddress(false);
+                });
+            }
+
+            if (detailInput) {
+                detailInput.addEventListener("input", function () {
+                    updateEditAddress(false);
+                });
+            }
+
+            const form = document.getElementById("editUserForm");
+
+            if (form) {
+                form.addEventListener("submit", function () {
+                    updateEditAddress(true);
+                });
+            }
+        });
+    </script>
+}

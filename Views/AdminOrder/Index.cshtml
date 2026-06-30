@@ -1,0 +1,354 @@
+@model IEnumerable<KitaShop.Models.Order>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+
+    string keyword = ViewBag.Keyword ?? "";
+    string orderStatus = ViewBag.OrderStatus ?? "";
+    string paymentStatus = ViewBag.PaymentStatus ?? "";
+
+    int total = Model?.Count() ?? 0;
+    int pending = Model?.Count(x => x.OrderStatus == "Pending") ?? 0;
+    int shipping = Model?.Count(x => x.OrderStatus == "Shipping") ?? 0;
+    int completed = Model?.Count(x => x.OrderStatus == "Completed") ?? 0;
+
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Quản lý đơn hàng</li>
+        </ol>
+    </nav>
+<div class="admin-order-tabs mb-4">
+    <a asp-controller="AdminOrder"
+       asp-action="Index"
+       class="admin-order-tab active">
+        Danh sách đơn hàng
+    </a>
+
+    <a asp-controller="AdminReturn"
+       asp-action="Index"
+       class="admin-order-tab">
+        Yêu cầu đổi trả / hoàn tiền
+    </a>
+</div>
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị đơn hàng</div>
+            <h1 class="admin-manage-title">Danh sách đơn hàng</h1>
+            <p class="admin-manage-desc">
+                Theo dõi trạng thái xử lý, thanh toán và vận chuyển của toàn bộ đơn hàng.
+            </p>
+        </div>
+    </div>
+
+    <div class="admin-manage-stats row g-3">
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Tổng đơn</div>
+                <div class="admin-manage-stat-value">@total</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Chờ xử lý</div>
+                <div class="admin-manage-stat-value text-warning">@pending</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Đang giao</div>
+                <div class="admin-manage-stat-value text-info">@shipping</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Hoàn thành</div>
+                <div class="admin-manage-stat-value text-success">@completed</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Bộ lọc đơn hàng</div>
+
+        <form method="get" asp-action="Index" class="admin-order-filter-form">
+            <div class="admin-order-filter-grid">
+                <div>
+                    <label class="admin-filter-label">Tìm kiếm</label>
+                    <input type="text"
+                           name="keyword"
+                           value="@keyword"
+                           class="admin-manage-search-input"
+                           placeholder="Tìm mã đơn, tên, SĐT..." />
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Trạng thái đơn</label>
+                    <select name="orderStatus" class="admin-manage-select">
+                        <option value="">-- Trạng thái đơn --</option>
+                        <option value="Pending" selected="@(orderStatus == "Pending")">Chờ xử lý</option>
+                        <option value="Confirmed" selected="@(orderStatus == "Confirmed")">Đã xác nhận</option>
+                        <option value="Shipping" selected="@(orderStatus == "Shipping")">Đang giao</option>
+                        <option value="Completed" selected="@(orderStatus == "Completed")">Hoàn thành</option>
+                        <option value="Cancelled" selected="@(orderStatus == "Cancelled")">Đã hủy</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Thanh toán</label>
+                    <select name="paymentStatus" class="admin-manage-select">
+                        <option value="">-- Thanh toán --</option>
+                        <option value="Unpaid" selected="@(paymentStatus == "Unpaid")">Chưa thanh toán</option>
+                        <option value="Paid" selected="@(paymentStatus == "Paid")">Đã thanh toán</option>
+                        <option value="Refunded" selected="@(paymentStatus == "Refunded")">Hoàn tiền</option>
+                    </select>
+                </div>
+
+                <div class="admin-order-filter-actions">
+                    <button type="submit" class="btn-kita admin-manage-search-btn">
+                        <i class="bi bi-funnel"></i>
+                        <span>Lọc</span>
+                    </button>
+
+                    <a asp-action="Index" class="btn-kita-outline admin-reset-btn">
+                        Xóa
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="table-responsive">
+            <table class="table admin-manage-table admin-order-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th width="120">Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th width="130">SĐT</th>
+                        <th width="140">Tổng</th>
+                        <th width="150">Thanh toán</th>
+                        <th width="140">Trạng thái</th>
+                        <th width="160">Ngày tạo</th>
+                        <th width="300" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            string orderText = item.OrderStatus switch
+                            {
+                                "Pending" => "Chờ xử lý",
+                                "Confirmed" => "Đã xác nhận",
+                                "Shipping" => "Đang giao",
+                                "Completed" => "Hoàn thành",
+                                "Cancelled" => "Đã hủy",
+                                _ => item.OrderStatus
+                            };
+
+                            string paymentText = item.PaymentStatus switch
+                            {
+                                "Paid" => "Đã thanh toán",
+                                "Unpaid" => "Chưa thanh toán",
+                                "Refunded" => "Hoàn tiền",
+                                _ => item.PaymentStatus
+                            };
+
+                            <tr>
+                                <td>
+                                    <div class="admin-manage-item-title">#@item.Id</div>
+                                    <div class="admin-manage-item-sub">
+                                        @(string.IsNullOrWhiteSpace(item.TrackingNumber) ? "Chưa có mã vận đơn" : item.TrackingNumber)
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">@item.FullName</div>
+                                    <div class="admin-manage-item-sub admin-order-address">@item.Address</div>
+                                </td>
+
+                                <td>
+                                    <span class="fw-semibold">@item.Phone</span>
+                                </td>
+
+                                <td>
+                                    <div class="fw-bold text-danger">@item.TotalMoney.ToString("N0")₫</div>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill status-@item.PaymentStatus.ToLower()">
+                                        @paymentText
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill status-@item.OrderStatus.ToLower()">
+                                        @orderText
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="admin-order-date">
+                                        @item.OrderDate.ToString("dd/MM/yyyy HH:mm")
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="admin-order-action-wrap">
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-view">
+                                            <i class="bi bi-eye"></i>
+                                            Xem
+                                        </a>
+
+                                        @if (item.OrderStatus == "Pending")
+                                        {
+                                            <form asp-action="Confirm"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline form-confirm">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="returnUrl"
+                                                       value="@currentUrl" />
+
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-edit btn-confirm">
+                                                    <i class="bi bi-check-circle"></i>
+                                                    Xác nhận
+                                                </button>
+                                            </form>
+                                        }
+
+                                       @if (item.OrderStatus == "Confirmed")
+{
+    <a asp-action="Detail"
+       asp-route-id="@item.Id"
+       asp-route-returnUrl="@currentUrl"
+       class="btn-admin-action btn-admin-ship">
+        <i class="bi bi-truck"></i>
+        Giao vận chuyển
+    </a>
+}
+
+                                        @if (item.OrderStatus == "Shipping")
+                                        {
+                                            <form asp-action="Complete"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline form-complete">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="returnUrl"
+                                                       value="@currentUrl" />
+
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-restore btn-complete">
+                                                    <i class="bi bi-check2-all"></i>
+                                                    Hoàn thành
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">📦</div>
+                                    <div class="empty-state-title">Chưa có đơn hàng nào</div>
+                                    <div class="empty-state-text">
+                                        Hệ thống hiện chưa có đơn hàng phát sinh để quản lý.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const scrollKey = "adminOrderScrollY";
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+
+            if (savedScroll !== null) {
+                setTimeout(function () {
+                    window.scrollTo(0, parseInt(savedScroll));
+                    sessionStorage.removeItem(scrollKey);
+                }, 80);
+            }
+
+            function saveOrderScroll() {
+                sessionStorage.setItem(scrollKey, window.scrollY);
+            }
+
+            document.querySelectorAll(".btn-admin-view").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    saveOrderScroll();
+                });
+            });
+
+            document.querySelectorAll(".btn-confirm").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Xác nhận đơn",
+                        message: "Xác nhận đơn hàng này?",
+                        okText: "Xác nhận",
+                        onConfirm: () => {
+                            saveOrderScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll(".btn-admin-ship").forEach(btn => {
+    btn.addEventListener("click", function () {
+        saveOrderScroll();
+    });
+});
+            document.querySelectorAll(".btn-complete").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Hoàn thành",
+                        message: "Đơn đã giao thành công?",
+                        okText: "Hoàn thành",
+                        onConfirm: () => {
+                            saveOrderScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+}

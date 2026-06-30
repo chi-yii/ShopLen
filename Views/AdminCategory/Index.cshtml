@@ -1,0 +1,289 @@
+@model IEnumerable<KitaShop.Models.Category>
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+
+    string keyword = ViewBag.Keyword ?? "";
+
+    var totalCategories = Model?.Count() ?? 0;
+    var hasImageCount = Model?.Count(x => !string.IsNullOrWhiteSpace(x.Image)) ?? 0;
+    var noDescriptionCount = Model?.Count(x => string.IsNullOrWhiteSpace(x.Description)) ?? 0;
+
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Quản lý danh mục</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị danh mục</div>
+            <h1 class="admin-manage-title">Danh sách danh mục</h1>
+            <p class="admin-manage-desc">
+                Quản lý nhóm sản phẩm len sợi và phụ kiện trong hệ thống.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+            <a asp-action="Create"
+               asp-route-returnUrl="@currentUrl"
+               class="btn-kita admin-main-btn">
+                <i class="bi bi-plus-circle"></i>
+                <span>Thêm danh mục</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-manage-stats row g-3">
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Tổng danh mục</div>
+                <div class="admin-manage-stat-value">@totalCategories</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Có ảnh đại diện</div>
+                <div class="admin-manage-stat-value text-success">@hasImageCount</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Chưa có mô tả</div>
+                <div class="admin-manage-stat-value text-warning">@noDescriptionCount</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Tìm kiếm danh mục</div>
+
+        <form method="get"
+              asp-action="Index"
+              class="admin-manage-search-form js-loading-form">
+            <input type="text"
+                   id="categorySearch"
+                   name="keyword"
+                   value="@keyword"
+                   class="admin-manage-search-input"
+                   placeholder="Tìm tên danh mục, slug..." />
+
+            <button type="submit" class="btn-kita admin-manage-search-btn">
+                <i class="bi bi-search"></i>
+                <span>Tìm kiếm</span>
+            </button>
+
+            <a asp-action="Index" class="btn-kita-outline admin-reset-btn">
+                Xóa
+            </a>
+        </form>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="table-responsive">
+            <table class="table admin-manage-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th width="100">Ảnh</th>
+                        <th>Tên danh mục</th>
+                        <th width="180">Slug</th>
+                        <th>Mô tả</th>
+                        <th width="260" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody id="categoryTableBody">
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var imagePath = string.IsNullOrWhiteSpace(item.Image)
+                                ? "/images/no-image.png"
+                                : "/categories/" + item.Image;
+
+                            var shortDescription = string.IsNullOrWhiteSpace(item.Description)
+                                ? "Không có mô tả"
+                                : (item.Description.Length > 80
+                                    ? item.Description.Substring(0, 80) + "..."
+                                    : item.Description);
+
+                            <tr>
+                                <td>
+                                    <img src="@imagePath"
+                                         class="admin-manage-thumb"
+                                         alt="@item.Name"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">@item.Name</div>
+                                    <div class="admin-manage-item-sub">ID: @item.Id</div>
+                                </td>
+
+                                <td>
+                                    <span class="admin-manage-slug">
+                                        @(string.IsNullOrWhiteSpace(item.Slug) ? "Chưa có" : item.Slug)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="admin-manage-item-desc">@shortDescription</span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-2 flex-wrap">
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-view">
+                                            <i class="bi bi-eye"></i>
+                                            Chi tiết
+                                        </a>
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-edit">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Sửa
+                                        </a>
+
+                                        <form asp-action="Delete"
+                                              asp-route-id="@item.Id"
+                                              method="post"
+                                              class="d-inline delete-category-form js-loading-form">
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="returnUrl"
+                                                   value="@currentUrl" />
+
+                                            <button type="button"
+                                                    class="btn-admin-action btn-admin-delete btn-delete-category">
+                                                <i class="bi bi-trash3"></i>
+                                                Xóa
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        <tr class="no-result-row" style="display:none;">
+                            <td colspan="5">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">🔎</div>
+                                    <div class="empty-state-title">Không tìm thấy danh mục phù hợp</div>
+                                    <div class="empty-state-text">
+                                        Hãy thử thay đổi từ khóa tìm kiếm.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr class="no-result-row">
+                            <td colspan="5">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">📂</div>
+                                    <div class="empty-state-title">Chưa có danh mục nào</div>
+                                    <div class="empty-state-text">
+                                        Hãy thêm danh mục đầu tiên để bắt đầu quản lý.
+                                    </div>
+
+                                    <div class="empty-state-actions">
+                                        <a asp-action="Create"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-kita">
+                                            <i class="bi bi-plus-circle"></i>
+                                            <span>Thêm danh mục</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const scrollKey = "adminCategoryScrollY";
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+
+            if (savedScroll !== null) {
+                setTimeout(function () {
+                    window.scrollTo(0, parseInt(savedScroll));
+                    sessionStorage.removeItem(scrollKey);
+                }, 80);
+            }
+
+            function saveCategoryScroll() {
+                sessionStorage.setItem(scrollKey, window.scrollY);
+            }
+
+            document.querySelectorAll(".btn-admin-view, .btn-admin-edit").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    saveCategoryScroll();
+                });
+            });
+
+            document.querySelectorAll(".btn-delete-category").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Xóa danh mục",
+                        message: "Bạn có chắc muốn xóa danh mục này? Thao tác này không thể hoàn tác.",
+                        type: "danger",
+                        okText: "Xóa ngay",
+                        onConfirm: () => {
+                            saveCategoryScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+
+            const searchInput = document.getElementById("categorySearch");
+            const rows = document.querySelectorAll("#categoryTableBody tr");
+            const noResultRow = document.querySelector(".no-result-row");
+
+            searchInput?.addEventListener("input", function () {
+                const keyword = this.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    if (row.classList.contains("no-result-row")) return;
+
+                    const text = row.innerText.toLowerCase();
+                    const matched = text.includes(keyword);
+
+                    row.style.display = matched ? "" : "none";
+
+                    if (matched) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noResultRow) {
+                    noResultRow.style.display = visibleCount === 0 ? "" : "none";
+                }
+            });
+        });
+    </script>
+}

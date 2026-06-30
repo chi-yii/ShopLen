@@ -1,0 +1,120 @@
+@model List<KitaShop.Models.Product>
+
+@{
+    ViewData["Title"] = "Sản phẩm yêu thích";
+}
+
+<div class="wishlist-page">
+    <div class="section-heading mb-4">
+        <div>
+            <div class="section-eyebrow">Danh sách đã lưu</div>
+            <h1 class="section-title">Sản phẩm yêu thích</h1>
+            <div class="section-desc">
+                Những sản phẩm bạn quan tâm được lưu lại để dễ xem và chọn mua sau.
+            </div>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="filter-box text-center py-5">
+            <div class="empty-state-icon">♡</div>
+            <h5 class="fw-bold mt-3">Chưa có sản phẩm yêu thích</h5>
+            <p class="text-muted mb-4">Hãy thêm sản phẩm bạn quan tâm vào danh sách yêu thích.</p>
+
+            <a asp-controller="Product" asp-action="Index" class="btn-kita">
+                Xem sản phẩm
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4 product-grid-fix">
+            @foreach (var item in Model)
+            {
+                var imgPath = "/" + item.ImageFolder + "/" + item.Image;
+
+                var productUrl = !string.IsNullOrWhiteSpace(item.Slug)
+                    ? Url.Action("Detail", "Product", new { slug = item.Slug })
+                    : Url.Action("DetailOld", "Product", new { id = item.Id });
+
+                <div class="col-sm-6 col-lg-4 col-xl-3 d-flex">
+                    <div class="product-card product-card-fixed w-100">
+                        <div class="product-thumb-wrap product-thumb-wrap-fixed">
+                            <a href="@productUrl">
+                                <img src="@imgPath"
+                                     class="product-thumb product-thumb-fixed"
+                                     alt="@item.Name"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                            </a>
+
+                            <a asp-controller="Wishlist"
+                               asp-action="Remove"
+                               asp-route-id="@item.Id"
+                               class="product-wishlist-float active"
+                               title="Xoá khỏi yêu thích">
+                                <i class="bi bi-heart-fill"></i>
+                            </a>
+                        </div>
+
+                        <div class="product-content product-content-fixed">
+                            <a href="@productUrl"
+                               class="product-title product-title-fixed text-decoration-none">
+                                @item.Name
+                            </a>
+
+                            <div class="product-meta">
+                                @if (item.Stock > 5)
+                                {
+                                    <span>Kho: @item.Stock</span>
+                                }
+                                else if (item.Stock > 0)
+                                {
+                                    <span class="text-warning">Sắp hết: @item.Stock</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">Tạm hết hàng</span>
+                                }
+
+                                <span>| ⭐ @item.Rating (@item.ReviewCount)</span>
+                            </div>
+
+                            <div class="product-price">
+                                <span class="price-new">@item.Price.ToString("N0")₫</span>
+
+                                @if (item.OldPrice > item.Price)
+                                {
+                                    <span class="price-old">@item.OldPrice.ToString("N0")₫</span>
+                                }
+                            </div>
+
+                            <div class="product-actions mt-auto">
+                                <a href="@productUrl"
+                                   class="btn-soft flex-fill text-center">
+                                    Chi tiết
+                                </a>
+
+                                @if (item.Stock > 0)
+                                {
+                                    <a href="@productUrl"
+                                       class="btn-kita flex-fill text-center">
+                                        Chọn mua
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="btn-kita flex-fill text-center"
+                                            disabled>
+                                        Hết hàng
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

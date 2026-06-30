@@ -1,0 +1,274 @@
+@model KitaShop.Models.Order
+
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    var details = ViewBag.OrderDetails as List<KitaShop.Models.OrderDetail> ?? new();
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Order" asp-action="MyOrders">Đơn hàng của tôi</a>
+        </li>
+        <li class="breadcrumb-item active">Chi tiết đơn #@Model.Id</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Chi tiết đơn hàng</div>
+        <h1 class="section-title">Đơn hàng #@Model.Id</h1>
+        <div class="section-desc">Xem thông tin nhận hàng, sản phẩm và trạng thái xử lý đơn hàng.</div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+@{
+    string orderStatusText = Model.OrderStatus switch
+    {
+        "Pending" => "Chờ xử lý",
+        "Confirmed" => "Đã xác nhận",
+        "Shipping" => "Đang giao",
+        "Completed" => "Hoàn thành",
+        "Cancelled" => "Đã hủy",
+        _ => Model.OrderStatus
+    };
+
+    string paymentStatusText = Model.PaymentStatus switch
+    {
+        "Paid" => "Đã thanh toán",
+        "Unpaid" => "Chưa thanh toán",
+        "Refunded" => "Đã hoàn tiền",
+        _ => Model.PaymentStatus
+    };
+
+    string cancelledByText = Model.CancelledBy switch
+    {
+        "Customer" => "Khách hàng",
+        "Staff" => "Nhân viên",
+        "Admin" => "Quản trị viên",
+        _ => "Không xác định"
+    };
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="detail-card mb-4">
+            <h5 class="detail-section-title mb-3">Thông tin đơn hàng</h5>
+
+            <div class="order-detail-info">
+                <div><strong>Mã đơn:</strong> #@Model.Id</div>
+                <div><strong>Ngày đặt:</strong> @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+                <div><strong>Trạng thái đơn:</strong> @orderStatusText</div>
+                <div><strong>Thanh toán:</strong> @Model.PaymentMethod</div>
+                <div><strong>Trạng thái thanh toán:</strong> @paymentStatusText</div>
+
+                <div>
+                    <strong>Mã vận đơn:</strong>
+                    @(string.IsNullOrWhiteSpace(Model.TrackingNumber) ? "Chưa có" : Model.TrackingNumber)
+                </div>
+
+                <div>
+                    <strong>Mã giảm giá:</strong>
+                    @(string.IsNullOrWhiteSpace(Model.VoucherCode) ? "Không có" : Model.VoucherCode)
+                </div>
+            </div>
+
+            @if (Model.OrderStatus == "Cancelled")
+            {
+                <div class="alert alert-danger rounded-4 mt-3 mb-0">
+                    <h6 class="fw-bold mb-2">Thông tin hủy đơn</h6>
+
+                    <p class="mb-1">
+                        <strong>Bên hủy:</strong> @cancelledByText
+                    </p>
+
+                    <p class="mb-1">
+                        <strong>Lý do hủy:</strong>
+                        @(string.IsNullOrWhiteSpace(Model.CancelReason) ? "Chưa có lý do" : Model.CancelReason)
+                    </p>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.CancelNote))
+                    {
+                        <p class="mb-1">
+                            <strong>Ghi chú hủy:</strong> @Model.CancelNote
+                        </p>
+                    }
+
+                    @if (Model.CancelledDate != null)
+                    {
+                        <p class="mb-0">
+                            <strong>Thời gian hủy:</strong>
+                            @Model.CancelledDate?.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Thông tin nhận hàng</h5>
+
+            <div class="order-detail-info">
+                <div><strong>Họ tên:</strong> @Model.FullName</div>
+                <div><strong>Số điện thoại:</strong> @Model.Phone</div>
+                <div><strong>Địa chỉ:</strong> @Model.Address</div>
+                <div><strong>Ghi chú:</strong> @(string.IsNullOrWhiteSpace(Model.Note) ? "Không có" : Model.Note)</div>
+            </div>
+
+            @if (Model.OrderStatus == "Pending")
+            {
+                <hr />
+
+                <form asp-action="Cancel"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      class="mt-4">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Lý do hủy đơn</label>
+
+                        <select name="cancelReason" class="form-select" required>
+                            <option value="">-- Chọn lý do hủy đơn --</option>
+                            <option value="Đổi ý không muốn mua nữa">Đổi ý không muốn mua nữa</option>
+                            <option value="Đặt nhầm sản phẩm">Đặt nhầm sản phẩm</option>
+                            <option value="Đặt nhầm số lượng">Đặt nhầm số lượng</option>
+                            <option value="Muốn thay đổi địa chỉ nhận hàng">Muốn thay đổi địa chỉ nhận hàng</option>
+                            <option value="Muốn thay đổi số điện thoại nhận hàng">Muốn thay đổi số điện thoại nhận hàng</option>
+                            <option value="Muốn thay đổi phương thức thanh toán">Muốn thay đổi phương thức thanh toán</option>
+                            <option value="Thời gian giao hàng không phù hợp">Thời gian giao hàng không phù hợp</option>
+                            <option value="Phí giao hàng cao">Phí giao hàng cao</option>
+                            <option value="Tìm được sản phẩm khác phù hợp hơn">Tìm được sản phẩm khác phù hợp hơn</option>
+                            <option value="Không còn nhu cầu mua hàng">Không còn nhu cầu mua hàng</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ghi chú thêm</label>
+
+                        <textarea name="cancelNote"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Nhập ghi chú nếu có"></textarea>
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-outline-danger rounded-pill px-4">
+                        Hủy đơn hàng
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Sản phẩm trong đơn</h5>
+
+            @foreach (var item in details)
+            {
+                var imagePath = string.IsNullOrWhiteSpace(item.ProductImage)
+                    ? "/images/no-image.png"
+                    : item.ProductImage.StartsWith("/")
+                        ? item.ProductImage
+                        : "/products/" + item.ProductImage;
+
+                <div class="order-detail-product">
+                    <div class="order-detail-product-left">
+                        <img src="@imagePath"
+                             class="order-detail-product-thumb"
+                             alt="@item.ProductName"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+                        <div>
+                            <div class="order-detail-product-name">@item.ProductName</div>
+                            <div class="order-detail-product-meta">Số lượng: @item.Quantity</div>
+
+                            @if (!string.IsNullOrWhiteSpace(item.SelectedColor))
+                            {
+                                <div class="order-detail-product-meta">Màu: @item.SelectedColor</div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.SelectedWeight))
+                            {
+                                <div class="order-detail-product-meta">Trọng lượng: @item.SelectedWeight</div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(item.SelectedDimension))
+                            {
+                                <div class="order-detail-product-meta">Kích thước: @item.SelectedDimension</div>
+                            }
+
+                            <div class="order-detail-product-meta">
+                                Đơn giá: @item.Price.ToString("N0")₫
+                            </div>
+@if (Model.OrderStatus == "Hoàn thành" || Model.OrderStatus == "Completed")
+{
+    <div class="order-item-actions mt-3">
+        <a asp-controller="Review"
+           asp-action="Create"
+           asp-route-productId="@item.ProductId"
+           asp-route-orderId="@Model.Id"
+           class="order-action-btn order-review-btn">
+            <i class="bi bi-star"></i>
+            Đánh giá sản phẩm
+        </a>
+
+        <a asp-controller="ReturnRequest"
+           asp-action="Create"
+           asp-route-orderId="@Model.Id"
+           class="order-action-btn order-return-btn">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            Yêu cầu đổi trả
+        </a>
+    </div>
+}
+                        </div>
+                    </div>
+
+                    <div class="order-detail-product-total">
+                        @((item.Price * item.Quantity).ToString("N0"))₫
+                    </div>
+                </div>
+            }
+
+            <hr />
+
+            <div class="summary-line">
+                <span>Tạm tính</span>
+                <strong>@Model.SubTotal.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Giảm giá</span>
+                <strong>- @Model.DiscountAmount.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Phí vận chuyển</span>
+                <strong>@Model.ShippingFee.ToString("N0")₫</strong>
+            </div>
+
+            <hr />
+
+            <div class="summary-line total-line">
+                <span>Tổng thanh toán</span>
+                <strong class="price-new">@Model.TotalMoney.ToString("N0")₫</strong>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,627 @@
+﻿@model KitaShop.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Trang chủ";
+
+    var featuredProducts = Model.FeaturedProducts ?? new List<KitaShop.Models.Product>();
+    var saleProducts = Model.SaleProducts ?? new List<KitaShop.Models.Product>();
+    var newProducts = Model.NewProducts ?? new List<KitaShop.Models.Product>();
+    var categories = Model.Categories ?? new List<KitaShop.Models.Category>();
+    var newsList = Model.NewsList ?? new List<KitaShop.Models.News>();
+    var settings = Model.Settings;
+
+   var flashProduct = saleProducts
+    .Where(x => x.OldPrice > x.Price && x.OldPrice > 0)
+    .OrderByDescending(x => (x.OldPrice - x.Price) / x.OldPrice)
+    .FirstOrDefault();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/news.css" asp-append-version="true" />
+}
+
+<section class="home-hero-clean">
+    <div id="homeHeroCarousel"
+         class="carousel slide carousel-fade home-hero-slider"
+         data-bs-ride="carousel"
+         data-bs-interval="3500">
+
+       <div class="carousel-indicators home-hero-dots">
+    <button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="0" class="active"></button>
+    <button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="1"></button>
+    <button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="2"></button>
+    <button type="button" data-bs-target="#homeHeroCarousel" data-bs-slide-to="3"></button>
+</div>
+
+        <div class="carousel-inner">
+            <div class="carousel-item active">
+                <div class="home-hero-banner" style="background-image:url('/images/hero-yarn.jpg')">
+                    <div class="home-hero-content">
+                        <div class="home-hero-script">Khơi nguồn sáng tạo</div>
+                        <h1>Cùng len sợi &<br />phụ kiện đan móc</h1>
+                        <p>Đa dạng mẫu sắc - Chất lượng uy tín - Giao hàng nhanh chóng</p>
+
+                        <a asp-controller="Product"
+                           asp-action="Index"
+                           class="home-hero-btn">
+                            Khám phá ngay <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="carousel-item">
+                <div class="home-hero-banner" style="background-image:url('/images/hero-yarn-2.jpg')">
+                    <div class="home-hero-content">
+                        <div class="home-hero-script">Len đẹp mỗi ngày</div>
+                        <h1>Chọn len xinh<br />cho dự án handmade</h1>
+                        <p>Nhiều dòng len, màu sắc đa dạng, dễ chọn và dễ đặt hàng.</p>
+
+                        <a asp-controller="Product"
+                           asp-action="Yarn"
+                           class="home-hero-btn">
+                            Xem len sợi <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="carousel-item">
+                <div class="home-hero-banner" style="background-image:url('/images/hero-yarn-3.jpg')">
+                    <div class="home-hero-content">
+                        <div class="home-hero-script">Phụ kiện tiện lợi</div>
+                        <h1>Kim móc, dụng cụ<br />và phụ kiện xinh</h1>
+                        <p>Đủ phụ kiện hỗ trợ cho người mới bắt đầu và người làm handmade.</p>
+
+                        <a asp-controller="Product"
+                           asp-action="Accessory"
+                           class="home-hero-btn">
+                            Xem phụ kiện <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="carousel-item">
+    <div class="home-hero-banner" style="background-image:url('/images/hero-yarn-4.jpg')">
+        <div class="home-hero-content">
+            <div class="home-hero-script">Handmade dịu dàng</div>
+            <h1>Khám phá đồ handmade<br />xinh xắn mỗi ngày</h1>
+            <p>Những mẫu hoa len, thú bông và phụ kiện handmade đáng yêu cho góc nhỏ của bạn.</p>
+
+            <a asp-controller="Product"
+               asp-action="Index"
+               asp-route-category="handmade"
+               class="home-hero-btn">
+                Xem đồ handmade <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+        </div>
+
+        <button class="carousel-control-prev home-hero-control"
+                type="button"
+                data-bs-target="#homeHeroCarousel"
+                data-bs-slide="prev">
+            <span class="carousel-control-prev-icon"></span>
+        </button>
+
+        <button class="carousel-control-next home-hero-control"
+                type="button"
+                data-bs-target="#homeHeroCarousel"
+                data-bs-slide="next">
+            <span class="carousel-control-next-icon"></span>
+        </button>
+    </div>
+</section>
+
+<section class="home-category-mini-strip">
+    @foreach (var item in categories.Take(3))
+    {
+        var categoryImage = string.IsNullOrWhiteSpace(item.Image)
+            ? "/images/no-image.png"
+            : "/categories/" + item.Image;
+
+        var categoryUrl = CategoryUrl(item);
+
+        <a href="@categoryUrl" class="home-category-mini-card">
+            <div class="home-category-mini-img">
+                <img src="@categoryImage"
+                     alt="@item.Name"
+                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+            </div>
+
+            <div class="home-category-mini-name">@item.Name</div>
+        </a>
+    }
+</section>
+
+<section class="kita-section">
+    <div class="section-heading">
+        <div>
+            <div class="section-eyebrow">Khuyến mãi</div>
+            <h2 class="section-title">Sản phẩm đang ưu đãi</h2>
+        </div>
+
+        <a asp-controller="Product" asp-action="Sale" class="btn-soft">
+            Xem tất cả
+        </a>
+    </div>
+
+    <div class="row g-4 product-grid-fix">
+        @foreach (var p in saleProducts.Take(4))
+        {
+            var imagePath = "/" + p.ImageFolder + "/" + p.Image;
+            var productUrl = ProductDetailUrl(p);
+
+            <div class="col-sm-6 col-xl-3 d-flex">
+                <div class="product-card product-card-fixed w-100">
+                    <div class="product-thumb-wrap product-thumb-wrap-fixed">
+                        <a href="@productUrl">
+                            <img src="@imagePath"
+                                 class="product-thumb product-thumb-fixed"
+                                 alt="@p.Name"
+                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                        </a>
+
+                        <button type="button"
+                                class="product-wishlist-float js-wishlist-toggle"
+                                data-product-id="@p.Id"
+                                title="Thêm vào yêu thích">
+                            <i class="bi bi-heart"></i>
+                        </button>
+
+                        <span class="product-badge">Sale</span>
+                    </div>
+
+                    <div class="product-content product-content-fixed">
+                        <a href="@productUrl"
+                           class="product-title product-title-fixed text-decoration-none">
+                            @p.Name
+                        </a>
+
+                        <div class="product-meta">
+                            Kho: @p.Stock | ⭐ @p.Rating (@p.ReviewCount)
+                        </div>
+
+                        <div class="product-price">
+                            <span class="price-new">@p.Price.ToString("N0")₫</span>
+
+                            @if (p.OldPrice > p.Price)
+                            {
+                                <span class="price-old">@p.OldPrice.ToString("N0")₫</span>
+                            }
+                        </div>
+
+                        <div class="product-actions mt-auto">
+                            <a href="@productUrl" class="btn-soft flex-fill text-center">
+                                Chi tiết
+                            </a>
+
+                            @if (p.Stock > 0)
+                            {
+                                <a href="@productUrl" class="btn-kita flex-fill text-center">
+                                    Chọn mua
+                                </a>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn-kita flex-fill text-center"
+                                        disabled>
+                                    Hết hàng
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@if (flashProduct != null)
+{
+    var flashImage = "/" + flashProduct.ImageFolder + "/" + flashProduct.Image;
+    var flashUrl = ProductDetailUrl(flashProduct);
+
+    var discountPercent = 0;
+    if (flashProduct.OldPrice > flashProduct.Price && flashProduct.OldPrice > 0)
+    {
+        discountPercent = (int)Math.Round((double)((flashProduct.OldPrice - flashProduct.Price) / flashProduct.OldPrice * 100));
+    }
+
+    <section class="flash-sale-strip">
+        <div class="flash-sale-left">
+            <div class="flash-sale-title">
+                <i class="bi bi-lightning-charge-fill"></i>
+                FLASH SALE
+            </div>
+            <div class="flash-sale-sub">Ưu đãi chớp nhoáng - Săn ngay kẻo lỡ!</div>
+        </div>
+
+        <div class="flash-sale-middle">
+            <div class="flash-sale-label">Kết thúc sau:</div>
+
+            <div class="flash-sale-countdown">
+                <div class="flash-sale-time-box">
+                    <strong id="flashHours">00</strong>
+                    <span>Giờ</span>
+                </div>
+
+                <div class="flash-sale-time-box">
+                    <strong id="flashMinutes">00</strong>
+                    <span>Phút</span>
+                </div>
+
+                <div class="flash-sale-time-box">
+                    <strong id="flashSeconds">00</strong>
+                    <span>Giây</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flash-sale-product">
+            <img src="@flashImage"
+                 alt="@flashProduct.Name"
+                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+
+            <div class="flash-sale-product-info">
+                <div class="flash-sale-product-name">@flashProduct.Name</div>
+
+                <div class="flash-sale-product-price">
+                    <span>@flashProduct.Price.ToString("N0")₫</span>
+
+                    @if (flashProduct.OldPrice > flashProduct.Price)
+                    {
+                        <del>@flashProduct.OldPrice.ToString("N0")₫</del>
+                    }
+
+                    @if (discountPercent > 0)
+                    {
+                        <em>-@discountPercent%</em>
+                    }
+                </div>
+            </div>
+
+            <a href="@flashUrl" class="flash-sale-buy-btn">
+                Mua ngay
+            </a>
+        </div>
+    </section>
+}
+
+<section class="kita-section">
+    <div class="section-heading">
+        <div>
+            <div class="section-eyebrow">Nổi bật</div>
+            <h2 class="section-title">Sản phẩm được yêu thích</h2>
+        </div>
+
+        <a asp-controller="Product" asp-action="Featured" class="btn-soft">
+            Xem thêm
+        </a>
+    </div>
+
+    <div class="row g-4 product-grid-fix">
+        @foreach (var p in featuredProducts.Take(4))
+        {
+            var imagePath = "/" + p.ImageFolder + "/" + p.Image;
+            var productUrl = ProductDetailUrl(p);
+
+            <div class="col-sm-6 col-xl-3 d-flex">
+                <div class="product-card product-card-fixed w-100">
+                    <div class="product-thumb-wrap product-thumb-wrap-fixed">
+                        <a href="@productUrl">
+                            <img src="@imagePath"
+                                 class="product-thumb product-thumb-fixed"
+                                 alt="@p.Name"
+                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                        </a>
+
+                        <button type="button"
+                                class="product-wishlist-float js-wishlist-toggle"
+                                data-product-id="@p.Id"
+                                title="Thêm vào yêu thích">
+                            <i class="bi bi-heart"></i>
+                        </button>
+
+                        <span class="product-badge">Hot</span>
+                    </div>
+
+                    <div class="product-content product-content-fixed">
+                        <a href="@productUrl"
+                           class="product-title product-title-fixed text-decoration-none">
+                            @p.Name
+                        </a>
+
+                        <div class="product-meta">
+                            Kho: @p.Stock | ⭐ @p.Rating (@p.ReviewCount)
+                        </div>
+
+                        <div class="product-price">
+                            <span class="price-new">@p.Price.ToString("N0")₫</span>
+
+                            @if (p.OldPrice > p.Price)
+                            {
+                                <span class="price-old">@p.OldPrice.ToString("N0")₫</span>
+                            }
+                        </div>
+
+                        <div class="product-actions mt-auto">
+                            <a href="@productUrl" class="btn-soft flex-fill text-center">
+                                Chi tiết
+                            </a>
+
+                            @if (p.Stock > 0)
+                            {
+                                <a href="@productUrl" class="btn-kita flex-fill text-center">
+                                    Chọn mua
+                                </a>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn-kita flex-fill text-center"
+                                        disabled>
+                                    Hết hàng
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@if (newProducts.Any())
+{
+    <section class="kita-section">
+        <div class="section-heading">
+            <div>
+                <div class="section-eyebrow">Mới về</div>
+                <h2 class="section-title">Sản phẩm mới cập nhật</h2>
+            </div>
+
+            <a asp-controller="Product" asp-action="NewProducts" class="btn-soft">
+                Xem thêm
+            </a>
+        </div>
+
+        <div class="row g-4 product-grid-fix">
+            @foreach (var p in newProducts.Take(4))
+            {
+                var imagePath = "/" + p.ImageFolder + "/" + p.Image;
+                var productUrl = ProductDetailUrl(p);
+
+                <div class="col-sm-6 col-xl-3 d-flex">
+                    <div class="product-card product-card-fixed w-100">
+                        <div class="product-thumb-wrap product-thumb-wrap-fixed">
+                            <a href="@productUrl">
+                                <img src="@imagePath"
+                                     class="product-thumb product-thumb-fixed"
+                                     alt="@p.Name"
+                                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                            </a>
+
+                            <button type="button"
+                                    class="product-wishlist-float js-wishlist-toggle"
+                                    data-product-id="@p.Id"
+                                    title="Thêm vào yêu thích">
+                                <i class="bi bi-heart"></i>
+                            </button>
+
+                            <span class="product-badge">Mới</span>
+                        </div>
+
+                        <div class="product-content product-content-fixed">
+                            <a href="@productUrl"
+                               class="product-title product-title-fixed text-decoration-none">
+                                @p.Name
+                            </a>
+
+                            <div class="product-meta">
+                                Kho: @p.Stock | ⭐ @p.Rating (@p.ReviewCount)
+                            </div>
+
+                            <div class="product-price">
+                                <span class="price-new">@p.Price.ToString("N0")₫</span>
+                            </div>
+
+                            <div class="product-actions mt-auto">
+                                <a href="@productUrl" class="btn-soft flex-fill text-center">
+                                    Chi tiết
+                                </a>
+
+                                @if (p.Stock > 0)
+                                {
+                                    <a href="@productUrl" class="btn-kita flex-fill text-center">
+                                        Chọn mua
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="btn-kita flex-fill text-center"
+                                            disabled>
+                                        Hết hàng
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@if (newsList.Any())
+{
+    <section class="kita-section news-page">
+        <div class="section-heading">
+            <div>
+                <div class="section-eyebrow">Tin tức mới nhất</div>
+                <h2 class="section-title">Mẹo đan móc & bài viết mới</h2>
+                <div class="section-desc">
+                    Cập nhật các mẹo chọn len, phụ kiện và kinh nghiệm handmade hữu ích.
+                </div>
+            </div>
+
+            <a asp-controller="News"
+               asp-action="Index"
+               class="btn-soft">
+                Xem tất cả
+            </a>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var n in newsList.Take(3))
+            {
+                var newsImage = string.IsNullOrWhiteSpace(n.Image)
+                    ? "/images/no-image.png"
+                    : "/images/news/" + n.Image;
+
+                var newsUrl = NewsDetailUrl(n);
+
+                <div class="col-lg-4 d-flex">
+                    <div class="news-home-card w-100">
+                        <a href="@newsUrl" class="news-home-thumb-wrap">
+                            <img src="@newsImage"
+                                 class="news-home-thumb"
+                                 alt="@n.Title"
+                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                        </a>
+
+                        <div class="news-home-content">
+                            <div class="news-home-date">
+                                @n.CreatedDate.ToString("dd/MM/yyyy")
+                            </div>
+
+                            <a href="@newsUrl"
+                               class="news-home-title text-decoration-none">
+                                @n.Title
+                            </a>
+
+                            <div class="news-home-desc">
+                                @((!string.IsNullOrWhiteSpace(n.Description) && n.Description.Length > 100)
+                                    ? n.Description.Substring(0, 100) + "..."
+                                    : (n.Description ?? ""))
+                            </div>
+
+                            <a href="@newsUrl"
+                               class="btn-soft mt-3 d-inline-block">
+                                Xem thêm
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@functions {
+    private string ProductDetailUrl(KitaShop.Models.Product product)
+    {
+        if (!string.IsNullOrWhiteSpace(product.Slug))
+        {
+            return "/san-pham/" + Uri.EscapeDataString(product.Slug);
+        }
+
+        return "/Product/Detail/" + product.Id;
+    }
+
+    private string CategoryUrl(KitaShop.Models.Category category)
+    {
+        if (!string.IsNullOrWhiteSpace(category.Slug))
+        {
+            return "/danh-muc/" + Uri.EscapeDataString(category.Slug);
+        }
+
+        return "/san-pham?categoryId=" + category.Id;
+    }
+
+    private string NewsDetailUrl(KitaShop.Models.News news)
+    {
+        if (!string.IsNullOrWhiteSpace(news.Slug))
+        {
+            return "/tin-tuc/" + Uri.EscapeDataString(news.Slug);
+        }
+
+        return "/News/Detail/" + news.Id;
+    }
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("click", function (e) {
+            const btn = e.target.closest(".js-wishlist-toggle");
+            if (!btn) return;
+
+            const productId = btn.dataset.productId;
+
+            fetch(`/Wishlist/Toggle/${productId}`, {
+                method: "POST"
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) return;
+
+                const icon = btn.querySelector("i");
+
+                if (data.isAdded) {
+                    btn.classList.add("active");
+                    icon.className = "bi bi-heart-fill";
+                } else {
+                    btn.classList.remove("active");
+                    icon.className = "bi bi-heart";
+                }
+
+                const badge = document.querySelector(".wishlist-badge");
+
+                if (badge) {
+                    badge.textContent = data.count;
+
+                    if (data.count > 0) {
+                        badge.style.display = "inline-flex";
+                    } else {
+                        badge.style.display = "none";
+                    }
+                }
+            });
+        });
+
+        function updateFlashCountdown() {
+            const h = document.getElementById("flashHours");
+            const m = document.getElementById("flashMinutes");
+            const s = document.getElementById("flashSeconds");
+
+            if (!h || !m || !s) return;
+
+            const now = new Date();
+            const end = new Date();
+            end.setHours(23, 59, 59, 999);
+
+            const diff = end - now;
+
+            if (diff <= 0) {
+                h.innerText = "00";
+                m.innerText = "00";
+                s.innerText = "00";
+                return;
+            }
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff / (1000 * 60)) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+
+            h.innerText = hours.toString().padStart(2, "0");
+            m.innerText = minutes.toString().padStart(2, "0");
+            s.innerText = seconds.toString().padStart(2, "0");
+        }
+
+        updateFlashCountdown();
+        setInterval(updateFlashCountdown, 1000);
+    </script>
+}

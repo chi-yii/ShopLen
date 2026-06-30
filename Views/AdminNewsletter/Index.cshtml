@@ -1,0 +1,87 @@
+@model IEnumerable<KitaShop.Models.NewsletterSubscriber>
+
+@{
+    ViewData["Title"] = "Danh sách nhận tin";
+}
+
+<ol class="breadcrumb breadcrumb-kita">
+    <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+    <li class="breadcrumb-item active">Danh sách nhận tin</li>
+</ol>
+
+<div class="admin-contact-tabs mb-4">
+    <a asp-controller="AdminContact"
+       asp-action="Index"
+       class="admin-contact-tab">
+        <i class="bi bi-envelope-paper"></i>
+        Liên hệ khách hàng
+    </a>
+
+    <a asp-controller="AdminNewsletter"
+       asp-action="Index"
+       class="admin-contact-tab active">
+        <i class="bi bi-send"></i>
+        Danh sách nhận tin
+    </a>
+</div>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Trang quản trị</div>
+        <h1 class="section-title">Danh sách email nhận tin</h1>
+        <div class="section-desc">
+            Theo dõi các email khách hàng đã đăng ký để nhận thông tin khuyến mãi và sản phẩm mới.
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive table-kita">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Ngày đăng ký</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@item.Email</strong>
+                        </td>
+
+                        <td>
+                            @item.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+                        </td>
+
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success">Đang hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Đã tắt</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="3" class="text-center py-5">
+                        Chưa có email nào đăng ký nhận tin.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

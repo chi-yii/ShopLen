@@ -1,0 +1,302 @@
+@model IEnumerable<KitaShop.Models.News>
+@{
+    ViewData["Title"] = "Quản lý tin tức";
+
+    string keyword = ViewBag.Keyword ?? "";
+    string category = ViewBag.Category ?? "";
+
+    int totalNews = Model?.Count() ?? 0;
+    int withImage = Model?.Count(x => !string.IsNullOrWhiteSpace(x.Image)) ?? 0;
+    int totalCategories = Model?
+        .Where(x => !string.IsNullOrWhiteSpace(x.Category))
+        .Select(x => x.Category!.Trim().ToLower())
+        .Distinct()
+        .Count() ?? 0;
+
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Quản lý tin tức</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị tin tức</div>
+            <h1 class="admin-manage-title">Danh sách bài viết</h1>
+            <p class="admin-manage-desc">
+                Thêm, chỉnh sửa và quản lý các bài viết hiển thị trên website.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+            <a asp-action="Create"
+               asp-route-returnUrl="@currentUrl"
+               class="btn-kita admin-main-btn">
+                <i class="bi bi-plus-circle"></i>
+                <span>Thêm tin tức</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-manage-stats row g-3">
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Tổng bài viết</div>
+                <div class="admin-manage-stat-value">@totalNews</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Có ảnh đại diện</div>
+                <div class="admin-manage-stat-value text-success">@withImage</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Số danh mục</div>
+                <div class="admin-manage-stat-value text-primary">@totalCategories</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Bộ lọc tin tức</div>
+
+       <form method="get" asp-action="Index" class="admin-news-filter-form js-loading-form">
+    <div class="admin-news-filter-grid">
+        <div class="admin-news-filter-group">
+            <label class="admin-filter-label">Tìm kiếm</label>
+            <input type="text"
+                   id="newsSearch"
+                   name="keyword"
+                   value="@keyword"
+                   class="admin-manage-search-input"
+                   placeholder="Tìm tiêu đề, slug, mô tả..." />
+        </div>
+
+        <div class="admin-news-filter-group">
+            <label class="admin-filter-label">Danh mục</label>
+            <input type="text"
+                   name="category"
+                   value="@category"
+                   class="admin-manage-search-input"
+                   placeholder="Nhập danh mục..." />
+        </div>
+
+        <div class="admin-news-filter-actions">
+            <button type="submit" class="btn-kita admin-manage-search-btn">
+                <i class="bi bi-funnel"></i>
+                <span>Lọc</span>
+            </button>
+
+            <a asp-action="Index" class="btn-kita-outline admin-reset-btn">
+                Xóa
+            </a>
+        </div>
+    </div>
+</form>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="table-responsive">
+            <table class="table admin-manage-table admin-news-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th width="100">Ảnh</th>
+                        <th>Tiêu đề</th>
+                        <th width="180">Danh mục</th>
+                        <th width="170">Ngày tạo</th>
+                        <th width="260" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody id="newsTableBody">
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var imagePath = string.IsNullOrWhiteSpace(item.Image)
+                                ? "/images/no-image.png"
+                                : "/images/news/" + item.Image;
+
+                            <tr>
+                                <td>
+                                    <img src="@imagePath"
+                                         class="admin-manage-thumb admin-news-thumb"
+                                         alt="@item.Title"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">@item.Title</div>
+                                    <div class="admin-manage-item-sub">@item.Slug</div>
+                                </td>
+
+                                <td>
+                                    <span class="admin-manage-slug">
+                                        @(string.IsNullOrWhiteSpace(item.Category) ? "Chưa phân loại" : item.Category)
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="admin-news-date">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="admin-news-action-wrap">
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-view">
+                                            <i class="bi bi-eye"></i>
+                                            Chi tiết
+                                        </a>
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-edit">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Sửa
+                                        </a>
+
+                                        <form asp-action="Delete"
+                                              asp-route-id="@item.Id"
+                                              method="post"
+                                              class="d-inline delete-news-form js-loading-form">
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="returnUrl"
+                                                   value="@currentUrl" />
+
+                                            <button type="button"
+                                                    class="btn-admin-action btn-admin-delete btn-delete-news">
+                                                <i class="bi bi-trash3"></i>
+                                                Xóa
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        <tr class="no-result-row" style="display:none;">
+                            <td colspan="5">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">🔎</div>
+                                    <div class="empty-state-title">Không tìm thấy bài viết phù hợp</div>
+                                    <div class="empty-state-text">
+                                        Hãy thử thay đổi từ khóa hoặc danh mục tìm kiếm.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">📰</div>
+                                    <div class="empty-state-title">Chưa có tin tức nào</div>
+                                    <div class="empty-state-text">
+                                        Hãy thêm bài viết đầu tiên để bắt đầu quản lý nội dung hiển thị trên website.
+                                    </div>
+
+                                    <div class="empty-state-actions">
+                                        <a asp-action="Create"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-kita">
+                                            <i class="bi bi-plus-circle"></i>
+                                            <span>Thêm tin tức</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const scrollKey = "adminNewsScrollY";
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+
+            if (savedScroll !== null) {
+                setTimeout(function () {
+                    window.scrollTo(0, parseInt(savedScroll));
+                    sessionStorage.removeItem(scrollKey);
+                }, 80);
+            }
+
+            function saveNewsScroll() {
+                sessionStorage.setItem(scrollKey, window.scrollY);
+            }
+
+            document.querySelectorAll(".btn-admin-view, .btn-admin-edit").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    saveNewsScroll();
+                });
+            });
+
+            document.querySelectorAll(".btn-delete-news").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Xóa bài viết",
+                        message: "Bạn có chắc muốn xóa tin tức này? Thao tác này không thể hoàn tác.",
+                        type: "danger",
+                        okText: "Xóa ngay",
+                        onConfirm: () => {
+                            saveNewsScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+
+            const searchInput = document.getElementById("newsSearch");
+            const rows = document.querySelectorAll("#newsTableBody tr");
+            const noResultRow = document.querySelector(".no-result-row");
+
+            searchInput?.addEventListener("input", function () {
+                const keyword = this.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    if (row.classList.contains("no-result-row")) return;
+
+                    const text = row.innerText.toLowerCase();
+                    const matched = text.includes(keyword);
+
+                    row.style.display = matched ? "" : "none";
+
+                    if (matched) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noResultRow) {
+                    noResultRow.style.display = visibleCount === 0 ? "" : "none";
+                }
+            });
+        });
+    </script>
+}

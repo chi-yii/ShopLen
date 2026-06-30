@@ -1,0 +1,206 @@
+@model IEnumerable<KitaShop.Models.News>
+@{
+    ViewData["Title"] = "Tin tức";
+
+    var categories = ViewBag.Categories as List<string> ?? new();
+    string keyword = ViewBag.Keyword ?? "";
+    string category = ViewBag.Category ?? "";
+
+    int currentPage = ViewBag.CurrentPage != null ? (int)ViewBag.CurrentPage : 1;
+    int totalPages = ViewBag.TotalPages != null ? (int)ViewBag.TotalPages : 1;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/news.css" asp-append-version="true" />
+}
+
+<div class="news-page">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb breadcrumb-kita">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Tin tức</li>
+        </ol>
+    </nav>
+
+    <div class="section-heading mb-4">
+        <div>
+            <div class="section-eyebrow">Tin tức</div>
+            <h1 class="section-title">Mẹo đan móc và bài viết mới</h1>
+            <div class="section-desc">
+                Cập nhật các bài viết, hướng dẫn và mẹo hữu ích dành cho người yêu len sợi handmade.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <div class="filter-box mb-4">
+                <div class="filter-title">Tìm bài viết</div>
+
+                <form method="get" asp-action="Index">
+                    <input type="hidden" name="category" value="@category" />
+
+                    <input type="text"
+                           name="keyword"
+                           value="@keyword"
+                           class="form-control mb-3"
+                           placeholder="Nhập từ khóa..." />
+
+                    <button class="btn-kita w-100">Tìm kiếm</button>
+                </form>
+            </div>
+
+            <div class="filter-box">
+                <div class="filter-title">Danh mục tin</div>
+
+                <a class="filter-link @(string.IsNullOrWhiteSpace(category) ? "active-filter-link" : "")"
+                   asp-action="Index"
+                   asp-route-keyword="@keyword">
+                    <span>Tất cả</span><span>→</span>
+                </a>
+
+                @foreach (var c in categories)
+                {
+                    <a class="filter-link @(category == c ? "active-filter-link" : "")"
+                       asp-action="Index"
+                       asp-route-category="@c"
+                       asp-route-keyword="@keyword">
+                        <span>@c</span><span>→</span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            @if (Model.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var item in Model)
+                    {
+                        var newsImage = string.IsNullOrWhiteSpace(item.Image)
+                            ? "/images/no-image.png"
+                            : "/images/news/" + item.Image;
+
+                        var desc = item.Description ?? "";
+
+                        <div class="col-md-6 d-flex">
+                            <div class="news-home-card w-100">
+                                <a asp-controller="News"
+                                   asp-action="Detail"
+                                   asp-route-slug="@item.Slug"
+                                   class="news-home-thumb-wrap">
+                                    <img src="@newsImage"
+                                         class="news-home-thumb"
+                                         alt="@item.Title"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </a>
+
+                                <div class="news-home-content">
+                                    <div class="news-home-date">
+                                        @item.CreatedDate.ToString("dd/MM/yyyy")
+
+                                        @if (!string.IsNullOrWhiteSpace(item.Category))
+                                        {
+                                            <span>• @item.Category</span>
+                                        }
+                                    </div>
+
+                                    <a asp-controller="News"
+                                       asp-action="Detail"
+                                       asp-route-slug="@item.Slug"
+                                       class="news-home-title text-decoration-none">
+                                        @item.Title
+                                    </a>
+
+                                    <div class="news-home-desc">
+                                        @(desc.Length > 110
+                                            ? desc.Substring(0, 110) + "..."
+                                            : desc)
+                                    </div>
+
+                                    <a asp-controller="News"
+                                       asp-action="Detail"
+                                       asp-route-slug="@item.Slug"
+                                       class="btn-soft mt-3 d-inline-block">
+                                        Xem chi tiết
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <nav class="kita-pagination-wrap" aria-label="News pagination">
+                        <ul class="kita-pagination">
+                            <li>
+                                @if (currentPage > 1)
+                                {
+                                    <a class="kita-page-link kita-page-arrow"
+                                       asp-action="Index"
+                                       asp-route-page="@(currentPage - 1)"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-category="@category">
+                                        ‹
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="kita-page-link kita-page-arrow disabled">‹</span>
+                                }
+                            </li>
+
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                <li>
+                                    <a class="kita-page-link @(currentPage == i ? "active" : "")"
+                                       asp-action="Index"
+                                       asp-route-page="@i"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-category="@category">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+
+                            <li>
+                                @if (currentPage < totalPages)
+                                {
+                                    <a class="kita-page-link kita-page-arrow"
+                                       asp-action="Index"
+                                       asp-route-page="@(currentPage + 1)"
+                                       asp-route-keyword="@keyword"
+                                       asp-route-category="@category">
+                                        ›
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="kita-page-link kita-page-arrow disabled">›</span>
+                                }
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+            else
+            {
+                <div class="empty-state">
+                    <div class="empty-state-icon">📰</div>
+                    <h5 class="empty-state-title">Không tìm thấy bài viết phù hợp</h5>
+                    <p class="empty-state-text">
+                        Hiện chưa có bài viết nào khớp với từ khóa hoặc danh mục bạn đang chọn.
+                        Hãy thử tìm với từ khóa khác hoặc quay lại toàn bộ tin tức.
+                    </p>
+
+                    <div class="empty-state-actions">
+                        <a asp-action="Index" class="btn-kita">Xem tất cả tin tức</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

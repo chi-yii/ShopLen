@@ -1,0 +1,1157 @@
+@using System.Globalization
+@model KitaShop.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Thanh toán";
+
+    var availableVouchers = ViewBag.AvailableVouchers as List<KitaShop.Models.Voucher> ?? new();
+
+    var previewVouchers = availableVouchers.Take(3).ToList();
+    var hiddenVouchers = availableVouchers.Skip(3).ToList();
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Cart" asp-action="Index">Giỏ hàng</a>
+        </li>
+        <li class="breadcrumb-item active">Thanh toán</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Thanh toán</div>
+        <h1 class="section-title">Thông tin đặt hàng</h1>
+        <div class="section-desc">Điền thông tin nhận hàng và kiểm tra đơn hàng trước khi xác nhận.</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="detail-card">
+            <form asp-action="Checkout" method="post" class="js-loading-form" id="checkoutForm" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+                <div id="checkoutClientAlert" class="checkout-client-alert d-none">
+                    <div class="checkout-client-alert-title">
+                        <i class="bi bi-exclamation-circle"></i>
+                        Thiếu thông tin đặt hàng
+                    </div>
+
+                    <div id="checkoutClientAlertText" class="checkout-client-alert-text">
+                        Vui lòng nhập đầy đủ thông tin nhận hàng trước khi đặt hàng.
+                    </div>
+                </div>
+
+                <div class="checkout-block-title">Thông tin người nhận</div>
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                    <input asp-for="FullName"
+                           class="form-control checkout-input"
+                           placeholder="Nhập họ và tên người nhận" />
+                    <span asp-validation-for="FullName" class="text-danger validation-message"></span>
+
+                    <div id="fullNameClientError" class="text-danger validation-message d-none mt-1">
+                        Vui lòng nhập họ tên người nhận.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                    <input asp-for="Phone"
+                           class="form-control checkout-input"
+                           inputmode="numeric"
+                           pattern="0[0-9]{9}"
+                           maxlength="10"
+                           placeholder="Ví dụ: 0912345678"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" />
+                    <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+
+                    <div id="phoneClientError" class="text-danger validation-message d-none mt-1">
+                        Vui lòng nhập số điện thoại hợp lệ gồm 10 số và bắt đầu bằng số 0.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tỉnh / Thành phố</label>
+                    <select id="province" class="form-select checkout-input">
+                        <option value="">Đang tải tỉnh/thành...</option>
+                    </select>
+                    <span asp-validation-for="ProvinceCode" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Xã / Phường / Đặc khu</label>
+                    <select id="ward" class="form-select checkout-input" disabled>
+                        <option value="">Chọn xã/phường/đặc khu</option>
+                    </select>
+                    <span asp-validation-for="WardCode" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Địa chỉ chi tiết</label>
+                    <input id="addressDetail"
+                           class="form-control checkout-input"
+                           placeholder="Số nhà, tên đường, thôn/khu phố..."
+                           value="@Model.AddressDetail" />
+                    <span asp-validation-for="AddressDetail" class="text-danger validation-message"></span>
+                </div>
+
+                <div class="checkout-note-box mb-3">
+                    <div><strong>Địa chỉ hoàn chỉnh:</strong></div>
+                    <div id="addressPreview" class="mt-1 text-muted">
+                        @(string.IsNullOrWhiteSpace(Model.Address) ? "Chưa hoàn tất địa chỉ nhận hàng." : Model.Address)
+                    </div>
+                </div>
+
+                <div id="addressValidationMessage" class="small text-danger mb-3"></div>
+
+                <input asp-for="ProvinceCode" id="ProvinceCode" type="hidden" />
+                <input asp-for="DistrictCode" id="DistrictCode" type="hidden" />
+                <input asp-for="WardCode" id="WardCode" type="hidden" />
+                <input asp-for="AddressDetail" id="AddressDetailHidden" type="hidden" />
+                <input asp-for="Address" id="fullAddress" type="hidden" />
+                <input type="hidden" name="ShippingFeeOverride" id="ShippingFeeOverride" value="@Model.ShippingFee" />
+                <input type="hidden" name="SelectedProvinceName" id="SelectedProvinceName" />
+
+                <span asp-validation-for="Address" class="text-danger validation-message"></span>
+
+                <div class="checkout-block-title">Thanh toán & ghi chú</div>
+
+                <div class="mb-3">
+                    <label asp-for="VoucherCode" class="form-label fw-semibold">Mã giảm giá</label>
+                    <input asp-for="VoucherCode"
+                           id="VoucherCode"
+                           class="form-control checkout-input"
+                           placeholder="Nhập mã giảm giá hoặc chọn mã bên dưới" />
+
+                    <div class="form-text">
+                        Mã công khai có thể nhập trực tiếp. Mã cá nhân cần lưu trước khi sử dụng.
+                    </div>
+
+                    <div id="voucherMessage" class="small mt-2"></div>
+                    <span asp-validation-for="VoucherCode" class="text-danger validation-message"></span>
+                </div>
+
+                @if (availableVouchers.Any())
+                {
+                    <div class="checkout-voucher-box mb-4">
+                        <div class="checkout-voucher-head">
+                            <div>
+                                <div class="checkout-voucher-title">
+                                    <i class="bi bi-ticket-perforated"></i>
+                                    Mã gợi ý cho bạn
+                                </div>
+                                <div class="checkout-voucher-subtitle">
+                                    Hiển thị nhanh 3 mã phù hợp, các mã còn lại nằm trong “Xem thêm”.
+                                </div>
+                            </div>
+
+                            <a asp-controller="Voucher"
+                               asp-action="MyVouchers"
+                               class="checkout-voucher-link">
+                                Kho mã của tôi
+                            </a>
+                        </div>
+
+                        <div class="checkout-voucher-list">
+                            @foreach (var voucher in previewVouchers)
+                            {
+                                string discountText = voucher.DiscountType == "Percent"
+                                    ? $"Giảm {voucher.DiscountValue:N0}%"
+                                    : voucher.DiscountType == "Fixed"
+                                        ? $"Giảm {voucher.DiscountValue:N0}₫"
+                                        : $"Giảm phí ship {voucher.DiscountValue:N0}₫";
+
+                                bool canApply = Model.SubTotal >= voucher.MinOrderValue;
+
+                                <div class="checkout-voucher-item">
+                                    <div class="checkout-voucher-left">
+                                        <div class="checkout-voucher-code-row">
+                                            <span class="checkout-voucher-code">@voucher.Code</span>
+
+                                            @if (voucher.RequireSaveToUse)
+                                            {
+                                                <span class="checkout-voucher-badge require-save">
+                                                    Cần lưu
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="checkout-voucher-badge public">
+                                                    Công khai
+                                                </span>
+                                            }
+                                        </div>
+
+                                        <div class="checkout-voucher-desc">
+                                            @discountText
+                                            · Đơn từ @voucher.MinOrderValue.ToString("N0")₫
+
+                                            @if (voucher.MaxDiscount.HasValue)
+                                            {
+                                                <span> · Tối đa @voucher.MaxDiscount.Value.ToString("N0")₫</span>
+                                            }
+
+                                            @if (voucher.ExpiryDate.HasValue)
+                                            {
+                                                <span> · HSD: @voucher.ExpiryDate.Value.ToString("dd/MM/yyyy")</span>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    @if (canApply)
+                                    {
+                                        <button type="button"
+                                                class="btn-use-checkout-voucher"
+                                                onclick="applyVoucher('@voucher.Code')">
+                                            Dùng
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn-use-checkout-voucher disabled"
+                                                disabled>
+                                            Chưa đủ
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @if (hiddenVouchers.Any())
+                        {
+                            <div class="checkout-voucher-more d-none" id="checkoutVoucherMore">
+                                @foreach (var voucher in hiddenVouchers)
+                                {
+                                    string discountText = voucher.DiscountType == "Percent"
+                                        ? $"Giảm {voucher.DiscountValue:N0}%"
+                                        : voucher.DiscountType == "Fixed"
+                                            ? $"Giảm {voucher.DiscountValue:N0}₫"
+                                            : $"Giảm phí ship {voucher.DiscountValue:N0}₫";
+
+                                    bool canApply = Model.SubTotal >= voucher.MinOrderValue;
+
+                                    <div class="checkout-voucher-item">
+                                        <div class="checkout-voucher-left">
+                                            <div class="checkout-voucher-code-row">
+                                                <span class="checkout-voucher-code">@voucher.Code</span>
+
+                                                @if (voucher.RequireSaveToUse)
+                                                {
+                                                    <span class="checkout-voucher-badge require-save">
+                                                        Cần lưu
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="checkout-voucher-badge public">
+                                                        Công khai
+                                                    </span>
+                                                }
+                                            </div>
+
+                                            <div class="checkout-voucher-desc">
+                                                @discountText
+                                                · Đơn từ @voucher.MinOrderValue.ToString("N0")₫
+
+                                                @if (voucher.MaxDiscount.HasValue)
+                                                {
+                                                    <span> · Tối đa @voucher.MaxDiscount.Value.ToString("N0")₫</span>
+                                                }
+
+                                                @if (voucher.ExpiryDate.HasValue)
+                                                {
+                                                    <span> · HSD: @voucher.ExpiryDate.Value.ToString("dd/MM/yyyy")</span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        @if (canApply)
+                                        {
+                                            <button type="button"
+                                                    class="btn-use-checkout-voucher"
+                                                    onclick="applyVoucher('@voucher.Code')">
+                                                Dùng
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn-use-checkout-voucher disabled"
+                                                    disabled>
+                                                Chưa đủ
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <button type="button"
+                                    class="btn-show-more-vouchers"
+                                    id="btnShowMoreVouchers"
+                                    data-collapsed-text="Xem thêm @hiddenVouchers.Count mã khác"
+                                    data-expanded-text="Thu gọn danh sách mã">
+                                Xem thêm @hiddenVouchers.Count mã khác
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="checkout-note-box mb-4">
+                        <div>📌 Hiện chưa có mã khuyến mãi phù hợp.</div>
+                        <div class="mt-2">
+                            <a asp-controller="Voucher" asp-action="Index" class="btn-soft">
+                                Xem khuyến mãi
+                            </a>
+                            <a asp-controller="Voucher" asp-action="MyVouchers" class="btn-kita-outline ms-2">
+                                Kho mã của tôi
+                            </a>
+                        </div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="PaymentMethod" class="form-label fw-semibold">Phương thức thanh toán</label>
+                    <select asp-for="PaymentMethod" class="form-select checkout-input" id="PaymentMethod">
+                        <option value="COD">Thanh toán khi nhận hàng</option>
+                        <option value="Banking">Chuyển khoản ngân hàng</option>
+                    </select>
+                    <span asp-validation-for="PaymentMethod" class="text-danger validation-message"></span>
+                </div>
+
+               <div id="bankingInfoBox" class="banking-box mt-3 d-none">
+    <div class="banking-head">
+        <div>
+            <div class="banking-title">
+                <i class="bi bi-bank"></i>
+                Thông tin chuyển khoản
+            </div>
+            <div class="banking-subtitle">
+                Vui lòng đặt hàng trước, sau đó chuyển khoản theo mã đơn được hiển thị ở trang đặt hàng thành công.
+            </div>
+        </div>
+
+        <span class="banking-status-badge">
+            Chờ thanh toán
+        </span>
+    </div>
+
+    <div class="banking-info-grid">
+        <div class="banking-info-item">
+            <div class="banking-label">Ngân hàng</div>
+            <div class="banking-value">BIDV</div>
+        </div>
+
+        <div class="banking-info-item">
+            <div class="banking-label">Chủ tài khoản</div>
+            <div class="banking-value">LO THI CHOAI</div>
+        </div>
+
+        <div class="banking-info-item banking-account-item">
+            <div>
+                <div class="banking-label">Số tài khoản</div>
+                <div class="banking-value" id="bankAccountNumber">2562806660</div>
+            </div>
+
+            <button type="button"
+                    class="banking-copy-btn"
+                    onclick="copyBankAccount()">
+                <i class="bi bi-copy"></i>
+                Copy
+            </button>
+        </div>
+
+        <div class="banking-info-item banking-amount-item">
+            <div class="banking-label">Số tiền cần chuyển</div>
+            <div class="banking-amount" id="bankingAmountText">
+                @Model.TotalMoney.ToString("N0")₫
+            </div>
+        </div>
+    </div>
+
+    <div class="banking-transfer-content">
+        <div class="banking-label">Nội dung chuyển khoản</div>
+        <div class="banking-content-box">
+            Sẽ hiển thị sau khi đặt hàng thành công
+        </div>
+    </div>
+
+    <div class="banking-note">
+        <div>
+            <i class="bi bi-info-circle"></i>
+            Sau khi bạn chuyển khoản, shop sẽ kiểm tra giao dịch và xác nhận thanh toán thủ công.
+        </div>
+        <div>
+            <i class="bi bi-exclamation-triangle"></i>
+            Không nên chuyển khoản trước khi bấm xác nhận đặt hàng vì lúc đó chưa có mã đơn.
+        </div>
+    </div>
+
+    <div id="bankingCopyMessage" class="banking-copy-message d-none">
+        Đã copy số tài khoản.
+    </div>
+</div>
+
+                <div class="mb-4">
+                    <label asp-for="Note" class="form-label fw-semibold">Ghi chú</label>
+                    <textarea asp-for="Note"
+                              class="form-control checkout-textarea"
+                              rows="4"
+                              placeholder="Bạn có thể để trống nếu không có ghi chú"></textarea>
+                    <span asp-validation-for="Note" class="text-danger validation-message"></span>
+                </div>
+
+                <button type="submit"
+                        id="checkoutSubmitBtn"
+                        class="btn-kita w-100 checkout-submit-btn"
+                        data-loading-text="Đang đặt hàng...">
+                    Xác nhận đặt hàng
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="summary-card cart-summary-sticky">
+            <h5 class="fw-bold mb-4">Đơn hàng của bạn</h5>
+
+            @foreach (var item in Model.Items)
+            {
+                <div class="checkout-order-item">
+                    <div class="checkout-order-left">
+                        <div class="checkout-order-name">@item.ProductName</div>
+
+                        @if (!string.IsNullOrWhiteSpace(item.SelectedColor))
+                        {
+                            <div class="checkout-order-qty">Màu: @item.SelectedColor</div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(item.SelectedWeight))
+                        {
+                            <div class="checkout-order-qty">Trọng lượng: @item.SelectedWeight</div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(item.SelectedDimension))
+                        {
+                            <div class="checkout-order-qty">Kích thước: @item.SelectedDimension</div>
+                        }
+
+                        <div class="checkout-order-qty">Số lượng: @item.Quantity</div>
+                    </div>
+
+                    <div class="checkout-order-price">
+                        @((item.Price * item.Quantity).ToString("N0"))₫
+                    </div>
+                </div>
+            }
+
+            <hr />
+
+            <div class="summary-line">
+                <span>Tạm tính</span>
+                <strong id="subtotalText">@Model.SubTotal.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Giảm giá sản phẩm</span>
+                <strong id="discountText">- @Model.DiscountAmount.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line">
+                <span>Phí vận chuyển</span>
+                <strong id="shippingText">@Model.ShippingFee.ToString("N0")₫</strong>
+            </div>
+
+            <div class="summary-line d-none" id="shippingDiscountRow">
+                <span>Giảm phí vận chuyển</span>
+                <strong id="shippingDiscountText">- 0₫</strong>
+            </div>
+
+            <hr />
+
+            <div class="summary-line total-line">
+                <span>Tổng thanh toán</span>
+                <strong id="totalText" class="price-new">@Model.TotalMoney.ToString("N0")₫</strong>
+            </div>
+
+            <div class="checkout-note-box mt-4">
+                <div>📌 Mã công khai có thể nhập trực tiếp.</div>
+                <div>📌 Mã cá nhân cần lưu trước khi sử dụng.</div>
+                <div>📌 Ghi chú không bắt buộc, có thể để trống.</div>
+                <div>📌 Shop hỗ trợ thanh toán khi nhận hàng và chuyển khoản ngân hàng.</div>
+                <div>📌 Phí ship sẽ thay đổi theo tỉnh/thành bạn chọn.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const PROVINCES_API = "/data/provinces-2025.json";
+        const WARDS_API = "/data/wards-2025.json";
+
+       let provincesData = [];
+       let wardsData = [];
+        const subTotal = @Model.SubTotal.ToString(CultureInfo.InvariantCulture);
+        const initialShippingFee = @Model.ShippingFee.ToString(CultureInfo.InvariantCulture);
+
+        let currentShippingFee = initialShippingFee;
+        let currentDiscount = @Model.DiscountAmount.ToString(CultureInfo.InvariantCulture);
+        let currentShippingDiscount = @Model.ShippingDiscountAmount.ToString(CultureInfo.InvariantCulture);
+
+        const provinceSelect = document.getElementById("province");
+        const wardSelect = document.getElementById("ward");
+        const detailInput = document.getElementById("addressDetail");
+
+        const provinceHidden = document.getElementById("ProvinceCode");
+        const districtHidden = document.getElementById("DistrictCode");
+        const wardHidden = document.getElementById("WardCode");
+        const detailHidden = document.getElementById("AddressDetailHidden");
+        const fullAddress = document.getElementById("fullAddress");
+        const preview = document.getElementById("addressPreview");
+        const selectedProvinceName = document.getElementById("SelectedProvinceName");
+
+        const oldProvince = "@(Model.ProvinceCode ?? "")";
+        const oldWard = "@(Model.WardCode ?? "")";
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat("vi-VN").format(value) + "₫";
+        }
+
+        function normalizeProvinceName(provinceName) {
+            return (provinceName || "")
+                .replace("Thành phố ", "")
+                .replace("Tỉnh ", "")
+                .replace("TP. ", "")
+                .trim();
+        }
+
+        function getProvinceShippingFee(provinceName) {
+            const normalizedName = normalizeProvinceName(provinceName);
+
+            if (!normalizedName) return initialShippingFee;
+
+            const rules = {
+                "Hà Nội": 20000,
+                "Hồ Chí Minh": 25000,
+                "Đà Nẵng": 25000,
+                "Hải Phòng": 25000,
+                "Cần Thơ": 30000,
+                "Huế": 30000
+            };
+
+            return rules[normalizedName] ?? 35000;
+        }
+
+        function getSelectedText(selectEl) {
+            if (!selectEl || !selectEl.value) return "";
+            return selectEl.options[selectEl.selectedIndex]?.text || "";
+        }
+
+        function toggleBankingInfo() {
+    const paymentMethod = document.getElementById("PaymentMethod");
+    const bankingBox = document.getElementById("bankingInfoBox");
+
+    if (!paymentMethod || !bankingBox) return;
+
+    if (paymentMethod.value === "Banking") {
+        bankingBox.classList.remove("d-none");
+        updateBankingAmountDisplay();
+    } else {
+        bankingBox.classList.add("d-none");
+    }
+}
+
+        function updateFullAddress() {
+            const provinceText = getSelectedText(provinceSelect);
+            const wardText = getSelectedText(wardSelect);
+            const detailText = detailInput ? detailInput.value.trim() : "";
+
+            if (provinceHidden) provinceHidden.value = provinceSelect ? provinceSelect.value : "";
+            if (districtHidden) districtHidden.value = "";
+            if (wardHidden) wardHidden.value = wardSelect ? wardSelect.value : "";
+            if (detailHidden) detailHidden.value = detailText;
+
+            const full = [detailText, wardText, provinceText]
+                .filter(Boolean)
+                .join(", ");
+
+            if (fullAddress) fullAddress.value = full;
+            if (selectedProvinceName) selectedProvinceName.value = provinceText;
+            if (preview) preview.textContent = full || "Chưa hoàn tất địa chỉ nhận hàng.";
+        }
+
+        function validateCheckoutAddress(showMessage = false) {
+            const message = document.getElementById("addressValidationMessage");
+
+            const isValid =
+                provinceSelect && provinceSelect.value &&
+                wardSelect && wardSelect.value &&
+                detailInput && detailInput.value.trim();
+
+            if (message) {
+                message.textContent = !isValid && showMessage
+                    ? "Vui lòng chọn tỉnh/thành, xã/phường/đặc khu và nhập địa chỉ chi tiết."
+                    : "";
+            }
+
+            return !!isValid;
+        }
+
+        function updateSummaryDisplay() {
+            const shippingText = document.getElementById("shippingText");
+            const discountText = document.getElementById("discountText");
+            const totalText = document.getElementById("totalText");
+            const shippingDiscountRow = document.getElementById("shippingDiscountRow");
+            const shippingDiscountText = document.getElementById("shippingDiscountText");
+            const shippingFeeOverride = document.getElementById("ShippingFeeOverride");
+
+            const finalShippingFee = Math.max(currentShippingFee - currentShippingDiscount, 0);
+            const total = Math.max(subTotal - currentDiscount + finalShippingFee, 0);
+
+            if (shippingText) shippingText.textContent = formatCurrency(currentShippingFee);
+            if (discountText) discountText.textContent = "- " + formatCurrency(currentDiscount);
+
+            if (shippingDiscountRow && shippingDiscountText) {
+                if (currentShippingDiscount > 0) {
+                    shippingDiscountRow.classList.remove("d-none");
+                    shippingDiscountText.textContent = "- " + formatCurrency(currentShippingDiscount);
+                } else {
+                    shippingDiscountRow.classList.add("d-none");
+                    shippingDiscountText.textContent = "- 0₫";
+                }
+            }
+
+            if (totalText) totalText.textContent = formatCurrency(total);
+            if (shippingFeeOverride) shippingFeeOverride.value = currentShippingFee;
+            updateBankingAmountDisplay();
+        }
+        function updateBankingAmountDisplay() {
+    const bankingAmountText = document.getElementById("bankingAmountText");
+
+    if (!bankingAmountText) return;
+
+    const finalShippingFee = Math.max(currentShippingFee - currentShippingDiscount, 0);
+    const total = Math.max(subTotal - currentDiscount + finalShippingFee, 0);
+
+    bankingAmountText.textContent = formatCurrency(total);
+}
+
+        function handleProvinceChange() {
+            const provinceText = getSelectedText(provinceSelect);
+
+            currentShippingFee = getProvinceShippingFee(provinceText);
+            currentShippingDiscount = 0;
+
+            updateFullAddress();
+            updateSummaryDisplay();
+            validateCheckoutAddress(false);
+
+            const voucherInput = document.getElementById("VoucherCode");
+
+            if (voucherInput && voucherInput.value.trim()) {
+                applyVoucher();
+            }
+        }
+
+        async function applyVoucher(code = null) {
+            const input = document.getElementById("VoucherCode");
+            const voucherMessage = document.getElementById("voucherMessage");
+
+            if (!input) return;
+
+            if (code) {
+                input.value = code;
+                input.focus();
+            }
+
+            const voucherCode = input.value.trim();
+
+            if (!voucherCode) {
+                currentDiscount = 0;
+                currentShippingDiscount = 0;
+                updateSummaryDisplay();
+
+                if (voucherMessage) {
+                    voucherMessage.textContent = "";
+                    voucherMessage.className = "small mt-2";
+                }
+
+                return;
+            }
+
+            try {
+                const response = await fetch("/Order/ApplyVoucher", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: voucherCode,
+                        subTotal: subTotal,
+                        shippingFee: currentShippingFee
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    currentDiscount = 0;
+                    currentShippingDiscount = 0;
+                    updateSummaryDisplay();
+
+                    if (voucherMessage) {
+                        voucherMessage.textContent = result.message || "Mã giảm giá không hợp lệ.";
+                        voucherMessage.className = "small mt-2 text-danger";
+                    }
+
+                    return;
+                }
+
+                currentDiscount = result.discount ?? 0;
+                currentShippingDiscount = result.shippingDiscount ?? 0;
+                updateSummaryDisplay();
+
+                if (voucherMessage) {
+                    voucherMessage.textContent = result.message || "Áp dụng mã thành công.";
+                    voucherMessage.className = "small mt-2 text-success";
+                }
+            } catch (error) {
+                console.error(error);
+
+                if (voucherMessage) {
+                    voucherMessage.textContent = "Không thể kiểm tra mã giảm giá lúc này.";
+                    voucherMessage.className = "small mt-2 text-danger";
+                }
+            }
+        }
+
+        function padProvinceCode(code) {
+    if (!code) return "";
+    return String(code).padStart(2, "0");
+}
+
+function getProvinceCode(province) {
+    return String(province.id ?? province.code ?? "").padStart(2, "0");
+}
+
+function getWardCode(ward) {
+    return String(ward.id ?? ward.code ?? "");
+}
+
+function getProvinceName(province) {
+    return province.name ?? province.fullName ?? province.full_name ?? "";
+}
+
+function getWardName(ward) {
+    return ward.name ?? ward.fullName ?? ward.full_name ?? "";
+}
+
+function getProvinceDisplayName(province) {
+    const code = getProvinceCode(province);
+    const name = getProvinceName(province);
+
+    const cityCodes = ["01", "31", "46", "48", "79", "92"];
+
+    if (!name) return "";
+
+    if (name.startsWith("Thành phố") || name.startsWith("Tỉnh")) {
+        return name;
+    }
+
+    return cityCodes.includes(code)
+        ? `Thành phố ${name}`
+        : `Tỉnh ${name}`;
+}
+
+async function loadProvinces() {
+    try {
+        const [provinceRes, wardRes] = await Promise.all([
+            fetch(PROVINCES_API),
+            fetch(WARDS_API)
+        ]);
+
+        provincesData = await provinceRes.json();
+        wardsData = await wardRes.json();
+
+        if (!Array.isArray(provincesData)) provincesData = [];
+        if (!Array.isArray(wardsData)) wardsData = [];
+
+        if (!provinceSelect) return;
+
+        provinceSelect.innerHTML = `<option value="">Chọn tỉnh/thành</option>`;
+
+        provincesData.forEach(p => {
+            const code = getProvinceCode(p);
+            const name = getProvinceDisplayName(p);
+
+            provinceSelect.innerHTML += `<option value="${code}">${name}</option>`;
+        });
+
+        const normalizedOldProvince = padProvinceCode(oldProvince);
+
+        if (normalizedOldProvince) {
+            provinceSelect.value = normalizedOldProvince;
+
+            if (provinceHidden) {
+                provinceHidden.value = normalizedOldProvince;
+            }
+
+            loadWardsByProvince(normalizedOldProvince, oldWard);
+        } else {
+            if (wardSelect) {
+                wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+                wardSelect.disabled = true;
+            }
+        }
+
+        updateFullAddress();
+    } catch (error) {
+        console.error("Không tải được dữ liệu địa chỉ:", error);
+
+        if (provinceSelect) {
+            provinceSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+        }
+
+        if (wardSelect) {
+            wardSelect.innerHTML = `<option value="">Không tải được dữ liệu</option>`;
+            wardSelect.disabled = true;
+        }
+    }
+}
+
+function loadWardsByProvince(provinceCode, selectedWard = "") {
+    if (!wardSelect) return;
+
+    wardSelect.disabled = true;
+    wardSelect.innerHTML = `<option value="">Chọn xã/phường/đặc khu</option>`;
+
+    if (!provinceCode) {
+        return;
+    }
+
+    const normalizedProvinceCode = padProvinceCode(provinceCode);
+
+    const wards = wardsData.filter(w => {
+        const parentCode = String(w.provinceId ?? w.province_code ?? w.provinceCode ?? "").padStart(2, "0");
+        return parentCode === normalizedProvinceCode;
+    });
+
+    if (!wards.length) {
+        wardSelect.innerHTML = `<option value="">Không có dữ liệu xã/phường</option>`;
+        return;
+    }
+
+    wards.forEach(w => {
+        const code = getWardCode(w);
+        const name = getWardName(w);
+
+        wardSelect.innerHTML += `<option value="${code}">${name}</option>`;
+    });
+
+    wardSelect.disabled = false;
+
+    if (selectedWard) {
+        wardSelect.value = selectedWard;
+
+        if (wardHidden) {
+            wardHidden.value = selectedWard;
+        }
+    }
+}
+
+        function showCheckoutAlert(message) {
+            const alertBox = document.getElementById("checkoutClientAlert");
+            const alertText = document.getElementById("checkoutClientAlertText");
+
+            if (!alertBox || !alertText) return;
+
+            alertText.textContent = message;
+            alertBox.classList.remove("d-none");
+        }
+
+        function hideCheckoutAlert() {
+            const alertBox = document.getElementById("checkoutClientAlert");
+
+            if (alertBox) {
+                alertBox.classList.add("d-none");
+            }
+        }
+
+        function showFieldError(input, errorElement) {
+            if (input) {
+                input.classList.add("input-validation-error");
+            }
+
+            if (errorElement) {
+                errorElement.classList.remove("d-none");
+            }
+        }
+
+        function clearFieldError(input, errorElement) {
+            if (input) {
+                input.classList.remove("input-validation-error");
+            }
+
+            if (errorElement) {
+                errorElement.classList.add("d-none");
+            }
+        }
+
+        function resetSubmitButton() {
+            const submitBtn = document.getElementById("checkoutSubmitBtn");
+
+            if (!submitBtn) return;
+
+            submitBtn.disabled = false;
+            submitBtn.classList.remove("is-loading");
+            submitBtn.dataset.loadingApplied = "false";
+            submitBtn.innerHTML = "Xác nhận đặt hàng";
+        }
+
+        function scrollToTarget(target) {
+            if (!target) return;
+
+            setTimeout(function () {
+                target.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                if (target.matches && target.matches("input, select, textarea")) {
+                    target.focus({ preventScroll: true });
+                }
+            }, 100);
+        }
+        function copyBankAccount() {
+    const accountNumber = document.getElementById("bankAccountNumber")?.textContent?.trim();
+    const message = document.getElementById("bankingCopyMessage");
+
+    if (!accountNumber) return;
+
+    navigator.clipboard.writeText(accountNumber).then(function () {
+        if (message) {
+            message.classList.remove("d-none");
+
+            setTimeout(function () {
+                message.classList.add("d-none");
+            }, 2000);
+        }
+    }).catch(function () {
+        if (message) {
+            message.textContent = "Không thể copy tự động, bạn hãy copy thủ công số tài khoản.";
+            message.classList.remove("d-none");
+        }
+    });
+}
+
+        document.addEventListener("DOMContentLoaded", async function () {
+            const checkoutForm = document.getElementById("checkoutForm");
+            const submitBtn = document.getElementById("checkoutSubmitBtn");
+
+            const fullNameInput = document.getElementById("FullName");
+            const phoneInput = document.getElementById("Phone");
+
+            const fullNameError = document.getElementById("fullNameClientError");
+            const phoneError = document.getElementById("phoneClientError");
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+
+            toggleBankingInfo();
+
+            await loadProvinces();
+
+            handleProvinceChange();
+            validateCheckoutAddress(false);
+            updateSummaryDisplay();
+
+            const paymentMethod = document.getElementById("PaymentMethod");
+
+            if (paymentMethod) {
+                paymentMethod.addEventListener("change", toggleBankingInfo);
+            }
+
+            const voucherInput = document.getElementById("VoucherCode");
+
+            if (voucherInput) {
+                let timer;
+
+                voucherInput.addEventListener("input", function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => applyVoucher(), 500);
+                });
+            }
+
+            const moreVoucherBtn = document.getElementById("btnShowMoreVouchers");
+            const moreVoucherBox = document.getElementById("checkoutVoucherMore");
+
+            if (moreVoucherBtn && moreVoucherBox) {
+                moreVoucherBtn.addEventListener("click", function () {
+                    const isHidden = moreVoucherBox.classList.contains("d-none");
+
+                    if (isHidden) {
+                        moreVoucherBox.classList.remove("d-none");
+                        moreVoucherBtn.textContent = moreVoucherBtn.dataset.expandedText || "Thu gọn danh sách mã";
+                    } else {
+                        moreVoucherBox.classList.add("d-none");
+                        moreVoucherBtn.textContent = moreVoucherBtn.dataset.collapsedText || "Xem thêm mã khác";
+
+                        moreVoucherBtn.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center"
+                        });
+                    }
+                });
+            }
+
+            if (provinceSelect) {
+                provinceSelect.addEventListener("change", function () {
+                    provinceHidden.value = this.value;
+                    districtHidden.value = "";
+                    wardHidden.value = "";
+
+                    loadWardsByProvince(this.value);
+                    handleProvinceChange();
+
+                    provinceSelect.classList.remove("input-validation-error");
+
+                    if (wardSelect) {
+                        wardSelect.classList.remove("input-validation-error");
+                    }
+                });
+            }
+
+            if (wardSelect) {
+                wardSelect.addEventListener("change", function () {
+                    wardHidden.value = this.value;
+
+                    updateFullAddress();
+                    validateCheckoutAddress(false);
+                    wardSelect.classList.remove("input-validation-error");
+                });
+            }
+
+            if (detailInput) {
+                detailInput.addEventListener("input", function () {
+                    detailHidden.value = this.value.trim();
+
+                    updateFullAddress();
+                    validateCheckoutAddress(false);
+
+                    if (this.value.trim()) {
+                        this.classList.remove("input-validation-error");
+                    }
+                });
+            }
+
+            if (fullNameInput) {
+                fullNameInput.addEventListener("input", function () {
+                    if (this.value.trim()) {
+                        clearFieldError(fullNameInput, fullNameError);
+                    }
+                });
+            }
+
+            if (phoneInput) {
+                phoneInput.addEventListener("input", function () {
+                    const phoneRegex = /^0[0-9]{9}$/;
+
+                    if (phoneRegex.test(this.value.trim())) {
+                        clearFieldError(phoneInput, phoneError);
+                    }
+                });
+            }
+
+            if (checkoutForm) {
+                checkoutForm.addEventListener("submit", function (e) {
+                    updateFullAddress();
+
+                    let isValid = true;
+                    let firstErrorTarget = null;
+                    const missingMessages = [];
+
+                    hideCheckoutAlert();
+
+                    clearFieldError(fullNameInput, fullNameError);
+                    clearFieldError(phoneInput, phoneError);
+
+                    if (provinceSelect) {
+                        provinceSelect.classList.remove("input-validation-error");
+                    }
+
+                    if (wardSelect) {
+                        wardSelect.classList.remove("input-validation-error");
+                    }
+
+                    if (detailInput) {
+                        detailInput.classList.remove("input-validation-error");
+                    }
+
+                    if (fullNameInput && !fullNameInput.value.trim()) {
+                        isValid = false;
+                        missingMessages.push("họ tên người nhận");
+                        showFieldError(fullNameInput, fullNameError);
+                        firstErrorTarget = firstErrorTarget || fullNameInput;
+                    }
+
+                    const phoneValue = phoneInput ? phoneInput.value.trim() : "";
+                    const phoneRegex = /^0[0-9]{9}$/;
+
+                    if (!phoneRegex.test(phoneValue)) {
+                        isValid = false;
+                        missingMessages.push("số điện thoại hợp lệ");
+                        showFieldError(phoneInput, phoneError);
+                        firstErrorTarget = firstErrorTarget || phoneInput;
+                    }
+
+                    const addressValid = validateCheckoutAddress(true);
+
+                    if (!addressValid) {
+                        isValid = false;
+                        missingMessages.push("địa chỉ nhận hàng đầy đủ");
+
+                        if (provinceSelect && !provinceSelect.value) {
+                            provinceSelect.classList.add("input-validation-error");
+                            firstErrorTarget = firstErrorTarget || provinceSelect;
+                        }
+
+                        if (wardSelect && !wardSelect.value) {
+                            wardSelect.classList.add("input-validation-error");
+                            firstErrorTarget = firstErrorTarget || wardSelect;
+                        }
+
+                        if (detailInput && !detailInput.value.trim()) {
+                            detailInput.classList.add("input-validation-error");
+                            firstErrorTarget = firstErrorTarget || detailInput;
+                        }
+                    }
+
+                    if (!isValid) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+
+                        showCheckoutAlert(
+                            "Vui lòng nhập đầy đủ " + missingMessages.join(", ") + " trước khi đặt hàng."
+                        );
+
+                        scrollToTarget(firstErrorTarget || document.getElementById("checkoutClientAlert"));
+                        resetSubmitButton();
+
+                        return false;
+                    }
+                }, true);
+            }
+        });
+    </script>
+}

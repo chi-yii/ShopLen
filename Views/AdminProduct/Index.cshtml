@@ -1,0 +1,390 @@
+@model IEnumerable<KitaShop.Models.Product>
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+
+    string keyword = ViewBag.Keyword ?? "";
+    string status = ViewBag.Status ?? "";
+
+    int totalProducts = Model?.Count() ?? 0;
+    int activeProducts = Model?.Count(x => x.Status == "Active") ?? 0;
+    int inactiveProducts = Model?.Count(x => x.Status != "Active") ?? 0;
+    int lowStockProducts = Model?.Count(x => x.Stock <= 5) ?? 0;
+
+    string currentUrl = ViewBag.CurrentUrl ?? Url.Action("Index", "AdminProduct") ?? "/AdminProduct";
+}
+
+<div class="admin-manage-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb breadcrumb-kita mb-0">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item active">Quản lý sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="admin-manage-header">
+        <div>
+            <div class="admin-manage-eyebrow">Quản trị sản phẩm</div>
+            <h1 class="admin-manage-title">Danh sách sản phẩm</h1>
+            <p class="admin-manage-desc">
+                Quản lý len sợi, phụ kiện, giá bán và trạng thái hiển thị trong hệ thống.
+            </p>
+        </div>
+
+        <div class="admin-manage-actions">
+            <a asp-action="Create"
+               asp-route-returnUrl="@currentUrl"
+               class="btn-kita admin-main-btn">
+                <i class="bi bi-plus-circle"></i>
+                <span>Thêm sản phẩm</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-manage-stats row g-3">
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Tổng sản phẩm</div>
+                <div class="admin-manage-stat-value">@totalProducts</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Đang hiển thị</div>
+                <div class="admin-manage-stat-value text-success">@activeProducts</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Đang ẩn</div>
+                <div class="admin-manage-stat-value text-secondary">@inactiveProducts</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="admin-manage-stat-card">
+                <div class="admin-manage-stat-label">Sắp hết hàng</div>
+                <div class="admin-manage-stat-value text-danger">@lowStockProducts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="admin-manage-box-title">Bộ lọc sản phẩm</div>
+
+        <form method="get" asp-action="Index" class="admin-product-filter-form js-loading-form">
+            <div class="admin-product-filter-grid">
+                <div>
+                    <label class="admin-filter-label">Tìm kiếm</label>
+                    <input type="text"
+                           id="productSearch"
+                           name="keyword"
+                           value="@keyword"
+                           class="admin-manage-search-input"
+                           placeholder="Tìm tên, slug, mô tả..." />
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Danh mục</label>
+                    <select name="categoryId" class="admin-manage-select" asp-items="ViewBag.Categories">
+                        <option value="">-- Tất cả danh mục --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="admin-filter-label">Trạng thái</label>
+                    <select name="status" class="admin-manage-select">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="Active" selected="@(status == "Active")">Hiển thị</option>
+                        <option value="Inactive" selected="@(status == "Inactive")">Ẩn</option>
+                    </select>
+                </div>
+
+                <div class="admin-product-filter-actions">
+                    <button type="submit" class="btn-kita admin-manage-search-btn">
+                        <i class="bi bi-funnel"></i>
+                        <span>Lọc</span>
+                    </button>
+
+                    <a asp-action="Index" class="btn-kita-outline admin-reset-btn">
+                        Xóa
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="admin-manage-box mt-4">
+        <div class="table-responsive">
+            <table class="table admin-manage-table admin-product-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th width="90">Ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th width="160">Danh mục</th>
+                        <th width="140">Giá</th>
+                        <th width="100">Tồn kho</th>
+                        <th width="95">Nổi bật</th>
+                        <th width="80">Mới</th>
+                        <th width="80">Sale</th>
+                        <th width="120">Trạng thái</th>
+                        <th width="280" class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody id="productTableBody">
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var imagePath = string.IsNullOrWhiteSpace(item.Image)
+                                ? "/images/no-image.png"
+                                : "/" + item.ImageFolder + "/" + item.Image;
+
+                            bool isLowStock = item.Stock <= 5;
+
+                            <tr>
+                                <td>
+                                    <img src="@imagePath"
+                                         class="admin-manage-thumb admin-product-thumb"
+                                         alt="@item.Name"
+                                         onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                </td>
+
+                                <td>
+                                    <div class="admin-manage-item-title">@item.Name</div>
+                                    <div class="admin-manage-item-sub">Slug: @item.Slug</div>
+                                </td>
+
+                                <td>
+                                    <span class="admin-manage-slug">@(item.Category?.Name ?? "Chưa có")</span>
+                                </td>
+
+                                <td>
+                                    <div class="fw-bold text-danger">@item.Price.ToString("N0")₫</div>
+                                    @if (item.OldPrice > item.Price)
+                                    {
+                                        <div class="text-muted small text-decoration-line-through">
+                                            @item.OldPrice.ToString("N0")₫
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="@(isLowStock ? "text-danger fw-bold" : "fw-semibold")">
+                                        @item.Stock
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill @(item.IsFeatured ? "status-active" : "status-inactive")">
+                                        @(item.IsFeatured ? "Có" : "Không")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill @(item.IsNew ? "status-confirmed" : "status-inactive")">
+                                        @(item.IsNew ? "Có" : "Không")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill @(item.IsSale ? "status-pending" : "status-inactive")">
+                                        @(item.IsSale ? "Có" : "Không")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-pill status-@item.Status.ToLower()">
+                                        @(item.Status == "Active" ? "Hiển thị" : "Ẩn")
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    <div class="admin-product-action-wrap">
+                                        <a asp-action="Detail"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-view">
+                                            <i class="bi bi-eye"></i>
+                                            Chi tiết
+                                        </a>
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-admin-action btn-admin-edit">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Sửa
+                                        </a>
+
+                                        @if (item.Status == "Active")
+                                        {
+                                            <form asp-action="Delete"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline hide-product-form js-loading-form">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="returnUrl"
+                                                       value="@currentUrl" />
+
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-delete btn-hide-product">
+                                                    <i class="bi bi-eye-slash"></i>
+                                                    Ẩn
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="Restore"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline restore-product-form js-loading-form">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="returnUrl"
+                                                       value="@currentUrl" />
+
+                                                <button type="button"
+                                                        class="btn-admin-action btn-admin-restore btn-restore-product">
+                                                    <i class="bi bi-arrow-clockwise"></i>
+                                                    Khôi phục
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        <tr class="no-result-row" style="display:none;">
+                            <td colspan="10">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">🔎</div>
+                                    <div class="empty-state-title">Không tìm thấy sản phẩm phù hợp</div>
+                                    <div class="empty-state-text">
+                                        Hãy thử thay đổi từ khóa hoặc bộ lọc tìm kiếm.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="10">
+                                <div class="empty-state compact my-3">
+                                    <div class="empty-state-icon">🧶</div>
+                                    <div class="empty-state-title">Chưa có sản phẩm nào</div>
+                                    <div class="empty-state-text">
+                                        Hãy thêm sản phẩm mới để bắt đầu quản lý danh mục bán hàng của Kita Shop.
+                                    </div>
+
+                                    <div class="empty-state-actions">
+                                        <a asp-action="Create"
+                                           asp-route-returnUrl="@currentUrl"
+                                           class="btn-kita">
+                                            <i class="bi bi-plus-circle"></i>
+                                            <span>Thêm sản phẩm</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const scrollKey = "adminProductScrollY";
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+
+            if (savedScroll !== null) {
+                setTimeout(function () {
+                    window.scrollTo(0, parseInt(savedScroll));
+                    sessionStorage.removeItem(scrollKey);
+                }, 80);
+            }
+
+            function saveProductScroll() {
+                sessionStorage.setItem(scrollKey, window.scrollY);
+            }
+
+            document.querySelectorAll(".btn-admin-edit, .btn-admin-view").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    saveProductScroll();
+                });
+            });
+
+            document.querySelectorAll(".btn-hide-product").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Ẩn sản phẩm",
+                        message: "Bạn có chắc muốn ẩn sản phẩm này? Sản phẩm sẽ không còn hiển thị ở website.",
+                        type: "warning",
+                        okText: "Ẩn sản phẩm",
+                        onConfirm: () => {
+                            saveProductScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll(".btn-restore-product").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const form = this.closest("form");
+
+                    showConfirm({
+                        title: "Khôi phục sản phẩm",
+                        message: "Bạn có chắc muốn hiển thị lại sản phẩm này trên website?",
+                        type: "info",
+                        okText: "Khôi phục",
+                        onConfirm: () => {
+                            saveProductScroll();
+                            form.requestSubmit();
+                        }
+                    });
+                });
+            });
+
+            const searchInput = document.getElementById("productSearch");
+            const rows = document.querySelectorAll("#productTableBody tr");
+            const noResultRow = document.querySelector(".no-result-row");
+
+            searchInput?.addEventListener("input", function () {
+                const keyword = this.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    if (row.classList.contains("no-result-row")) return;
+
+                    const text = row.innerText.toLowerCase();
+                    const matched = text.includes(keyword);
+
+                    row.style.display = matched ? "" : "none";
+                    if (matched) visibleCount++;
+                });
+
+                if (noResultRow) {
+                    noResultRow.style.display = visibleCount === 0 ? "" : "none";
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,1580 @@
+@using Microsoft.AspNetCore.Html
+@using System.Text.Json
+@model KitaShop.ViewModels.ProductDetailViewModel
+@{
+    var variants = Model.ProductVariants?
+        .Where(x => x.IsActive)
+        .ToList() ?? new List<KitaShop.Models.ProductVariant>();
+
+    var hasColorOptions = variants.Any(x => !string.IsNullOrWhiteSpace(x.ColorName));
+    var hasWeightOptions = variants.Any(x => !string.IsNullOrWhiteSpace(x.WeightName));
+    var hasDimensionOptions = variants.Any(x => !string.IsNullOrWhiteSpace(x.DimensionName));
+}
+@{
+    ViewData["Title"] = Model.Product.Name;
+
+    var p = Model.Product;
+    var imagePath = "/" + p.ImageFolder + "/" + p.Image;
+
+    var reviews = Model.Reviews ?? new List<KitaShop.Models.Review>();
+
+    if (!reviews.Any() && ViewBag.Reviews is List<KitaShop.Models.Review> viewBagReviews)
+    {
+        reviews = viewBagReviews;
+    }
+    
+
+    var previewReviews = reviews.Take(3).ToList();
+    var hiddenReviews = reviews.Skip(3).ToList();
+
+    var displayReviewCount = Model.ReviewCount > 0 ? Model.ReviewCount : reviews.Count;
+    var displayAverageRating = Model.AverageRating > 0 ? Model.AverageRating : (double)p.Rating;
+
+    bool canReview = ViewBag.CanReview != null && (bool)ViewBag.CanReview;
+    bool alreadyReviewed = ViewBag.AlreadyReviewed != null && (bool)ViewBag.AlreadyReviewed;
+
+    var galleryImages = new List<string>();
+
+    if (!string.IsNullOrWhiteSpace(p.Image))
+    {
+        galleryImages.Add("/" + p.ImageFolder + "/" + p.Image);
+    }
+
+    if (Model.ProductImages != null && Model.ProductImages.Any())
+    {
+        foreach (var img in Model.ProductImages.OrderBy(x => x.SortOrder))
+        {
+            var subPath = "/products/" + img.Image;
+
+            if (!galleryImages.Contains(subPath))
+            {
+                galleryImages.Add(subPath);
+            }
+        }
+    }
+
+    var activeVariants = Model.ProductVariants?
+        .Where(x => x.IsActive)
+        .ToList() ?? new List<KitaShop.Models.ProductVariant>();
+
+    var variantColorNames = activeVariants
+        .Where(x => !string.IsNullOrWhiteSpace(x.ColorName))
+        .Select(x => x.ColorName!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var variantWeightNames = activeVariants
+        .Where(x => !string.IsNullOrWhiteSpace(x.WeightName))
+        .Select(x => x.WeightName!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var variantDimensionNames = activeVariants
+        .Where(x => !string.IsNullOrWhiteSpace(x.DimensionName))
+        .Select(x => x.DimensionName!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var activeColors = hasColorOptions
+        ? (Model.Colors?
+            .Where(x =>
+                x.IsActive &&
+                !string.IsNullOrWhiteSpace(x.ColorName) &&
+                variantColorNames.Contains(x.ColorName.Trim()))
+            .OrderBy(x => x.SortOrder)
+            .ToList() ?? new List<KitaShop.Models.ProductColor>())
+        : new List<KitaShop.Models.ProductColor>();
+
+    var activeWeights = hasWeightOptions
+        ? (Model.Weights?
+            .Where(x =>
+                x.IsActive &&
+                !string.IsNullOrWhiteSpace(x.WeightValue) &&
+                variantWeightNames.Contains(x.WeightValue.Trim()))
+            .OrderBy(x => x.SortOrder)
+            .ToList() ?? new List<KitaShop.Models.ProductWeight>())
+        : new List<KitaShop.Models.ProductWeight>();
+
+    var activeDimensions = hasDimensionOptions
+        ? (Model.Dimensions?
+            .Where(x =>
+                x.IsActive &&
+                !string.IsNullOrWhiteSpace(x.DimensionValue) &&
+                variantDimensionNames.Contains(x.DimensionValue.Trim()))
+            .OrderBy(x => x.SortOrder)
+            .ToList() ?? new List<KitaShop.Models.ProductDimension>())
+        : new List<KitaShop.Models.ProductDimension>();
+
+    var variantOptions = activeVariants
+        .Select(x => new
+        {
+            colorName = x.ColorName ?? "",
+            weightName = x.WeightName ?? "",
+            dimensionName = x.DimensionName ?? "",
+            stock = x.Stock
+        })
+        .ToList();
+
+   var relatedProducts = Model.RelatedProducts ?? new List<KitaShop.Models.Product>();
+
+// Có thể bạn thích: lấy ngẫu nhiên 4 sản phẩm trong cùng danh mục
+var suggestProducts = relatedProducts
+    .OrderBy(x => Guid.NewGuid())
+    .Take(4)
+    .ToList();
+
+// Lấy ID sản phẩm đã dùng ở mục "Có thể bạn thích"
+var suggestProductIds = suggestProducts
+    .Select(x => x.Id)
+    .ToHashSet();
+
+// Sản phẩm cùng loại: lấy 5 sản phẩm còn lại, không trùng
+var sameCategoryProducts = relatedProducts
+    .Where(x => !suggestProductIds.Contains(x.Id))
+    .Take(5)
+    .ToList();
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-controller="Product" asp-action="Index">Sản phẩm</a>
+        </li>
+        <li class="breadcrumb-item active">@p.Name</li>
+    </ol>
+</nav>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+<div class="product-detail-page-kita">
+
+    <div class="product-top-grid-kita">
+        <div class="product-panel-card-kita">
+            <div class="gallery-main-kita">
+                <img id="mainProductImage"
+                     src="@imagePath"
+                     alt="@p.Name"
+                     class="detail-thumb detail-thumb-main"
+                     onerror="this.onerror=null;this.src='/images/no-image.png';" />
+            </div>
+
+            @if (galleryImages.Any())
+            {
+                <div class="gallery-list-kita">
+                    @for (int i = 0; i < galleryImages.Count; i++)
+                    {
+                        var imgPath = galleryImages[i];
+                        var activeClass = i == 0 ? "active-thumb" : "";
+
+                        var matchedColor = activeColors
+                            .Where(x => !string.IsNullOrWhiteSpace(x.PreviewImage))
+                            .FirstOrDefault(x => ("/products/" + x.PreviewImage) == imgPath);
+
+                        var matchedColorName = matchedColor?.ColorName ?? "";
+
+                        <button type="button"
+                                class="detail-gallery-thumb-btn @activeClass"
+                                data-color-name="@matchedColorName"
+                                onclick="changeMainImage('@imgPath', this)">
+                            <img src="@imgPath"
+                                 class="detail-thumb detail-thumb-sub"
+                                 alt="Ảnh sản phẩm"
+                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="product-panel-card-kita purchase-card-kita">
+            <h1 class="purchase-title-kita">@p.Name</h1>
+
+            <div class="purchase-meta-kita">
+                <span class="purchase-meta-item">⭐ @displayAverageRating.ToString("0.00") / 5</span>
+                <span class="purchase-meta-item">@displayReviewCount đánh giá</span>
+                <span class="purchase-meta-item">Kho: @p.Stock</span>
+            </div>
+
+            <div class="purchase-price-row-kita">
+                <span class="price-new">@p.Price.ToString("N0")₫</span>
+
+                @if (p.OldPrice > p.Price)
+                {
+                    <span class="price-old">@p.OldPrice.ToString("N0")₫</span>
+                }
+            </div>
+
+            @if (p.Stock > 5)
+            {
+                <div class="stock-badge">Còn hàng</div>
+            }
+            else if (p.Stock > 0)
+            {
+                <div class="stock-badge stock-badge-low">Sắp hết hàng</div>
+            }
+            else
+            {
+                <div class="stock-badge stock-badge-out">Tạm hết hàng</div>
+            }
+
+            <p class="purchase-desc-kita">@p.Description</p>
+
+            <form asp-controller="Cart"
+                  asp-action="Add"
+                  method="get"
+                  class="purchase-form-kita"
+                  onsubmit="return validateVariantSelection()">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@p.Id" />
+
+                @if (hasColorOptions && activeColors.Any())
+                {
+                    <div class="purchase-group-kita">
+                        <label class="form-label fw-semibold d-block">Chọn màu sắc</label>
+
+                        <input type="hidden" name="selectedColor" id="selectedColorInput" />
+
+                        <div class="color-scroll-wrap">
+                            <div class="color-card-grid" id="colorChipGroup">
+                                @foreach (var color in activeColors)
+                                {
+                                    var previewImagePath = !string.IsNullOrWhiteSpace(color.PreviewImage)
+                                        ? "/products/" + color.PreviewImage
+                                        : imagePath;
+
+                                    var colorNo = color.SortOrder > 0 ? color.SortOrder.ToString("00") : "--";
+
+                                    var colorVariants = activeVariants
+                                        .Where(v =>
+                                            string.Equals(
+                                                (v.ColorName ?? "").Trim(),
+                                                (color.ColorName ?? "").Trim(),
+                                                StringComparison.OrdinalIgnoreCase))
+                                        .ToList();
+
+                                    var colorStock = colorVariants.Any()
+                                        ? colorVariants.Sum(v => v.Stock)
+                                        : color.ColorStock;
+
+                                    var isOutOfStock = colorStock <= 0;
+
+                                    <button type="button"
+                                            class="color-card-option variant-chip @(isOutOfStock ? "color-card-disabled" : "")"
+                                            data-color-name="@color.ColorName"
+                                            data-image-url="@previewImagePath"
+                                            data-color-stock="@colorStock"
+                                            @(isOutOfStock ? "disabled" : "")
+                                            onclick="selectColorAndImage(this, 'selectedColorInput', '@color.ColorName', '@previewImagePath')">
+
+                                        <span class="color-card-thumb">
+                                            <img src="@previewImagePath"
+                                                 alt="@color.ColorName"
+                                                 onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                                        </span>
+
+                                        <span class="color-card-info">
+                                            <span class="color-card-number">#@colorNo</span>
+                                            <span class="color-card-name">@color.ColorName</span>
+                                            @if (isOutOfStock)
+                                            {
+                                                <span class="color-card-stock-text">
+                                                    Hết hàng
+                                                </span>
+                                            }
+                                        </span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div id="colorError" class="text-danger validation-message d-none mt-2">
+                            Vui lòng chọn thông số trước khi thêm vào giỏ hàng.
+                        </div>
+                    </div>
+                }
+
+                @if (hasWeightOptions && activeWeights.Any())
+                {
+                    <div class="purchase-group-kita">
+                        <label class="form-label fw-semibold d-block">Chọn trọng lượng</label>
+
+                        <input type="hidden" name="selectedWeight" id="selectedWeightInput" />
+
+                        <div class="variant-chip-group" id="weightChipGroup">
+                            @foreach (var weight in activeWeights)
+                            {
+                                <button type="button"
+                                        class="variant-chip"
+                                        data-weight-name="@weight.WeightValue"
+                                        onclick="selectVariantChip(this, 'selectedWeightInput', '@weight.WeightValue')">
+                                    @weight.WeightValue
+                                </button>
+                            }
+                        </div>
+
+                        <div id="weightError" class="text-danger validation-message d-none mt-2">
+                            Vui lòng chọn thông số trước khi thêm vào giỏ hàng.
+                        </div>
+                    </div>
+                }
+
+                @if (hasDimensionOptions && activeDimensions.Any())
+                {
+                    <div class="purchase-group-kita">
+                        <label class="form-label fw-semibold d-block">Chọn kích thước</label>
+
+                        <input type="hidden" name="selectedDimension" id="selectedDimensionInput" />
+
+                        <div class="variant-chip-group" id="dimensionChipGroup">
+                            @foreach (var dimension in activeDimensions)
+                            {
+                                var dimensionName = dimension.DimensionValue?.Trim() ?? "";
+
+                                var dimensionStock = activeVariants
+                                    .Where(v =>
+                                        string.Equals(
+                                            (v.DimensionName ?? "").Trim(),
+                                            dimensionName,
+                                            StringComparison.OrdinalIgnoreCase))
+                                    .Sum(v => v.Stock);
+
+                                var isOutOfStock = dimensionStock <= 0;
+
+                                <button type="button"
+                                        class="variant-chip @(isOutOfStock ? "variant-chip-disabled" : "")"
+                                        data-dimension-name="@dimensionName"
+                                        data-stock="@dimensionStock"
+                                        @(isOutOfStock ? "disabled" : "")
+                                        onclick="selectVariantChip(this, 'selectedDimensionInput', '@dimensionName')">
+                                    @dimensionName
+                                </button>
+                            }
+                        </div>
+
+                        <div id="dimensionError" class="text-danger validation-message d-none mt-2">
+                            Vui lòng chọn kích thước trước khi thêm vào giỏ hàng.
+                        </div>
+                    </div>
+                }
+
+                <div id="selectedVariantStockBox" class="selected-variant-stock-box d-none">
+                    Tồn kho lựa chọn: <strong id="selectedVariantStockText"></strong>
+                </div>
+
+                <div class="purchase-action-row-kita">
+                    <div>
+                        <label class="form-label fw-semibold">Số lượng</label>
+                        <input type="number"
+                               id="quantityInput"
+                               name="quantity"
+                               min="1"
+                               max="@Math.Max(p.Stock, 1)"
+                               data-product-stock="@Math.Max(p.Stock, 1)"
+                               value="1"
+                               class="form-control qty-input" />
+                    </div>
+
+                    <div>
+                        <label class="form-label fw-semibold d-block invisible">Mua</label>
+
+                        <div class="detail-action-buttons">
+                            <button type="submit"
+                                    id="addToCartBtn"
+                                    class="btn-kita detail-add-btn"
+                                    disabled>
+                                @(p.Stock <= 0 ? "Tạm hết hàng" : "🛒 Thêm giỏ")
+                            </button>
+
+                            <button type="submit"
+                                    formaction="@Url.Action("BuyNow", "Cart")"
+                                    formmethod="post"
+                                    id="buyNowBtn"
+                                    class="btn-kita detail-buy-now-btn"
+                                    disabled>
+                                Mua ngay
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="variantHint" class="variant-hint-kita">
+                    Vui lòng chọn thông số trước khi thêm vào giỏ hàng.
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="policy-strip-kita">
+        <div class="policy-item-kita">
+            <span class="policy-icon-kita">✅</span>
+            <span>Hàng đúng mô tả</span>
+        </div>
+
+        <div class="policy-item-kita">
+            <span class="policy-icon-kita">🚚</span>
+            <span>Hỗ trợ giao hàng toàn quốc</span>
+        </div>
+
+        <div class="policy-item-kita">
+            <span class="policy-icon-kita">💬</span>
+            <span>Tư vấn chọn len và phụ kiện phù hợp</span>
+        </div>
+    </div>
+
+    <div class="product-bottom-grid-kita">
+        <div class="content-stack-kita">
+            @if (!string.IsNullOrWhiteSpace(p.Detail))
+            {
+                <div class="detail-card">
+                    <div class="detail-block mb-0">
+                        <h5 class="detail-section-title">Chi tiết sản phẩm</h5>
+                        <div class="detail-text-content">
+                            @FormatProductText(p.Detail)
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Specification) 
+    || !string.IsNullOrWhiteSpace(p.Usage) 
+    || !string.IsNullOrWhiteSpace(p.Note))
+{
+    <div class="detail-card detail-tab-card">
+        <div class="detail-tab-menu">
+            @if (!string.IsNullOrWhiteSpace(p.Specification))
+            {
+                <button type="button"
+                        class="detail-tab-btn active"
+                        data-tab-target="#tab-spec">
+                    Thông số thêm
+                </button>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Usage))
+            {
+                <button type="button"
+                        class="detail-tab-btn @(string.IsNullOrWhiteSpace(p.Specification) ? "active" : "")"
+                        data-tab-target="#tab-usage">
+                    Công dụng
+                </button>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Note))
+            {
+                <button type="button"
+                        class="detail-tab-btn @(string.IsNullOrWhiteSpace(p.Specification) && string.IsNullOrWhiteSpace(p.Usage) ? "active" : "")"
+                        data-tab-target="#tab-note">
+                    Lưu ý
+                </button>
+            }
+        </div>
+
+        <div class="detail-tab-content-wrap">
+            @if (!string.IsNullOrWhiteSpace(p.Specification))
+            {
+                <div id="tab-spec" class="detail-tab-panel active">
+                    <div class="detail-text-content">
+                        @FormatProductSpecs(p.Specification)
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Usage))
+            {
+                <div id="tab-usage" class="detail-tab-panel @(string.IsNullOrWhiteSpace(p.Specification) ? "active" : "")">
+                    <div class="detail-text-content">
+                        @FormatProductList(p.Usage)
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(p.Note))
+            {
+                <div id="tab-note" class="detail-tab-panel @(string.IsNullOrWhiteSpace(p.Specification) && string.IsNullOrWhiteSpace(p.Usage) ? "active" : "")">
+                    <div class="detail-text-content">
+                        @FormatProductList(p.Note)
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+            <div class="detail-card">
+                <h5 class="detail-section-title mb-3">Đánh giá sản phẩm</h5>
+
+                @if (canReview)
+                {
+                    <div class="review-form-box mb-4">
+                        <h6 class="fw-bold mb-3">Viết đánh giá của bạn</h6>
+
+                        <form asp-controller="Product"
+                              asp-action="AddReview"
+                              method="post"
+                              class="js-loading-form"
+                              onsubmit="return validateReviewForm()">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden" name="productId" value="@p.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Số sao</label>
+                                <select name="rating" id="reviewRating" class="form-select checkout-input">
+                                    <option value="5">5 sao</option>
+                                    <option value="4">4 sao</option>
+                                    <option value="3">3 sao</option>
+                                    <option value="2">2 sao</option>
+                                    <option value="1">1 sao</option>
+                                </select>
+
+                                <div id="reviewRatingError" class="text-danger validation-message d-none mt-2">
+                                    Vui lòng chọn số sao đánh giá.
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Nội dung đánh giá</label>
+                                <textarea name="comment"
+                                          id="reviewComment"
+                                          class="form-control checkout-textarea"
+                                          rows="4"
+                                          placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."></textarea>
+
+                                <div class="form-text">Tối thiểu 10 ký tự để đánh giá rõ ràng hơn.</div>
+
+                                <div id="reviewCommentError" class="text-danger validation-message d-none mt-2">
+                                    Vui lòng nhập nội dung đánh giá tối thiểu 10 ký tự.
+                                </div>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn-kita"
+                                    data-loading-text="Đang gửi đánh giá...">
+                                Gửi đánh giá
+                            </button>
+                        </form>
+                    </div>
+
+                    <hr class="review-divider" />
+                }
+                else if (alreadyReviewed)
+                {
+                    <div class="checkout-note-box review-note-box">
+                        Bạn đã đánh giá sản phẩm này rồi.
+                    </div>
+
+                    <hr class="review-divider" />
+                }
+                else
+                {
+                    <div class="checkout-note-box review-note-box">
+                        Chỉ khách hàng đã mua và hoàn thành đơn hàng mới có thể đánh giá sản phẩm này.
+                    </div>
+
+                    <hr class="review-divider" />
+                }
+
+                @if (reviews.Any())
+                {
+                    <div class="review-summary-bar">
+                        <div>
+                            <strong>@displayReviewCount đánh giá</strong>
+                            <span>từ khách hàng đã mua sản phẩm</span>
+                        </div>
+
+                        @if (hiddenReviews.Any())
+                        {
+                            <div class="review-summary-note">
+                                Hiển thị 3 đánh giá mới nhất
+                            </div>
+                        }
+                    </div>
+
+                    <div class="review-list-compact">
+                        @foreach (var review in previewReviews)
+                        {
+                            var reviewAvatar = string.IsNullOrWhiteSpace(review.User?.Avatar)
+                                ? "/images/avatars/default-avatar.png"
+                                : "/images/avatars/" + review.User.Avatar;
+
+                            <div class="review-box">
+                                <div class="review-top review-top-with-avatar">
+                                    <div class="review-user-info">
+                                        <img src="@reviewAvatar"
+                                             alt="Avatar"
+                                             class="review-avatar"
+                                             onerror="this.onerror=null;this.src='/images/avatars/default-avatar.png';" />
+
+                                        <div>
+                                            <strong class="review-user-name">
+                                                @(review.User?.FullName ?? "Khách hàng")
+                                            </strong>
+                                            <div class="review-rating">⭐ @review.Rating / 5</div>
+                                        </div>
+                                    </div>
+
+                                    <span class="text-muted review-date">
+                                        @review.CreatedDate.ToString("dd/MM/yyyy")
+                                    </span>
+                                </div>
+
+                                <div class="review-content">
+                                    @review.Comment
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @if (hiddenReviews.Any())
+                    {
+                        <div class="review-more-box d-none" id="reviewMoreBox">
+                            @foreach (var review in hiddenReviews)
+                            {
+                                var reviewAvatar = string.IsNullOrWhiteSpace(review.User?.Avatar)
+                                    ? "/images/avatars/default-avatar.png"
+                                    : "/images/avatars/" + review.User.Avatar;
+
+                                <div class="review-box">
+                                    <div class="review-top review-top-with-avatar">
+                                        <div class="review-user-info">
+                                            <img src="@reviewAvatar"
+                                                 alt="Avatar"
+                                                 class="review-avatar"
+                                                 onerror="this.onerror=null;this.src='/images/avatars/default-avatar.png';" />
+
+                                            <div>
+                                                <strong class="review-user-name">
+                                                    @(review.User?.FullName ?? "Khách hàng")
+                                                </strong>
+                                                <div class="review-rating">⭐ @review.Rating / 5</div>
+                                            </div>
+                                        </div>
+
+                                        <span class="text-muted review-date">
+                                            @review.CreatedDate.ToString("dd/MM/yyyy")
+                                        </span>
+                                    </div>
+
+                                    <div class="review-content">
+                                        @review.Comment
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <button type="button"
+                                class="btn-show-more-reviews"
+                                id="btnShowMoreReviews"
+                                data-collapsed-text="Xem thêm @hiddenReviews.Count đánh giá khác"
+                                data-expanded-text="Thu gọn đánh giá">
+                            Xem thêm @hiddenReviews.Count đánh giá khác
+                        </button>
+                    }
+                }
+                else
+                {
+                    <div class="empty-state compact">
+                        <div class="empty-state-icon">⭐</div>
+                        <h5 class="empty-state-title">Chưa có đánh giá</h5>
+                        <p class="empty-state-text">
+                            Sản phẩm này hiện chưa có đánh giá nào từ khách hàng.
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="related-sticky-kita">
+    <div class="detail-card">
+        <h5 class="detail-section-title mb-3">Có thể bạn thích</h5>
+
+        @if (suggestProducts.Any())
+        {
+            @foreach (var item in suggestProducts)
+            {
+                var rpImage = "/" + item.ImageFolder + "/" + item.Image;
+
+                var relatedDetailUrl = !string.IsNullOrWhiteSpace(item.Slug)
+                    ? Url.Action("Detail", "Product", new { slug = item.Slug })
+                    : Url.Action("DetailOld", "Product", new { id = item.Id });
+
+                <div class="related-product-item d-flex align-items-center gap-3">
+                    <a href="@relatedDetailUrl">
+                        <img src="@rpImage"
+                             class="related-product-thumb"
+                             alt="@item.Name"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                    </a>
+
+                    <div class="related-product-info">
+                        <a href="@relatedDetailUrl"
+                           class="related-product-name">
+                            @item.Name
+                        </a>
+
+                        <div class="related-product-price mt-1">
+                            @item.Price.ToString("N0")₫
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state compact">
+                <div class="empty-state-icon">🧶</div>
+                <h5 class="empty-state-title">Chưa có sản phẩm gợi ý</h5>
+                <p class="empty-state-text">
+                    Shop sẽ sớm cập nhật thêm các sản phẩm phù hợp.
+                </p>
+            </div>
+        }
+    </div>
+</div>
+    </div>
+
+    @if (sameCategoryProducts.Any())
+{
+    <section class="detail-row-section-kita">
+        <div class="detail-row-heading-kita">
+            <h3>Sản phẩm cùng loại</h3>
+        </div>
+
+        <div class="detail-row-products-kita">
+            @foreach (var item in sameCategoryProducts)
+            {
+                var itemImage = "/" + item.ImageFolder + "/" + item.Image;
+
+                var itemUrl = !string.IsNullOrWhiteSpace(item.Slug)
+                    ? Url.Action("Detail", "Product", new { slug = item.Slug })
+                    : Url.Action("DetailOld", "Product", new { id = item.Id });
+
+                <div class="detail-row-card-kita">
+                    <a href="@itemUrl" class="detail-row-thumb-wrap-kita">
+                        <img src="@itemImage"
+                             alt="@item.Name"
+                             class="detail-row-thumb-kita"
+                             onerror="this.onerror=null;this.src='/images/no-image.png';" />
+                    </a>
+
+                    <div class="detail-row-card-content-kita">
+                        <a href="@itemUrl"
+                           class="detail-row-name-kita">
+                            @item.Name
+                        </a>
+
+                        <div class="detail-row-price-kita">
+                            @item.Price.ToString("N0")₫
+                        </div>
+
+                        <div class="detail-row-actions-kita">
+                            <a href="@itemUrl" class="btn-soft">
+                                Xem chi tiết
+                            </a>
+
+                            <button type="button"
+                                    class="detail-row-heart-btn js-wishlist-toggle"
+                                    data-product-id="@item.Id"
+                                    title="Thêm vào yêu thích">
+                                <i class="bi bi-heart"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+</div>
+
+@functions {
+    private IHtmlContent FormatProductText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return HtmlString.Empty;
+        }
+
+        var encodedText = System.Net.WebUtility.HtmlEncode(text);
+
+        encodedText = encodedText
+            .Replace("\r\n", "<br />")
+            .Replace("\n", "<br />");
+
+        return new HtmlString(encodedText);
+    }
+
+    private IHtmlContent FormatProductList(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return HtmlString.Empty;
+        }
+
+        var items = text
+            .Replace("\r\n", "\n")
+            .Split(new[] { "\n", "/" }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.Trim())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .ToList();
+
+        if (!items.Any())
+        {
+            return HtmlString.Empty;
+        }
+
+        var html = "<ul class=\"product-info-list\">";
+
+        foreach (var item in items)
+        {
+            html += $"<li>{System.Net.WebUtility.HtmlEncode(item)}</li>";
+        }
+
+        html += "</ul>";
+
+        return new HtmlString(html);
+    }
+
+    private IHtmlContent FormatProductSpecs(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return HtmlString.Empty;
+        }
+
+        var items = text
+            .Replace("\r\n", "\n")
+            .Split(new[] { "\n", "/" }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.Trim())
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .ToList();
+
+        if (!items.Any())
+        {
+            return HtmlString.Empty;
+        }
+
+        var html = "<ul class=\"product-spec-list\">";
+
+        foreach (var item in items)
+        {
+            var parts = item.Split(':', 2);
+
+            if (parts.Length == 2)
+            {
+                html += $"<li><strong>{System.Net.WebUtility.HtmlEncode(parts[0].Trim())}</strong><span>{System.Net.WebUtility.HtmlEncode(parts[1].Trim())}</span></li>";
+            }
+            else
+            {
+                html += $"<li><strong>Thông tin</strong><span>{System.Net.WebUtility.HtmlEncode(item)}</span></li>";
+            }
+        }
+
+        html += "</ul>";
+
+        return new HtmlString(html);
+    }
+}
+
+@section Scripts {
+    <script>
+        const productVariants = @Html.Raw(JsonSerializer.Serialize(variantOptions));
+        const productTotalStock = @Math.Max(p.Stock, 0);
+
+        const hasColorOptions = @hasColorOptions.ToString().ToLower();
+        const hasWeightOptions = @hasWeightOptions.ToString().ToLower();
+        const hasDimensionOptions = @hasDimensionOptions.ToString().ToLower();
+
+        function normalizeVariantValue(value) {
+            return (value || "").toString().trim().toLowerCase();
+        }
+
+        function hasVariantData() {
+            return Array.isArray(productVariants) && productVariants.length > 0;
+        }
+
+        function getSelectedVariant() {
+            if (!hasVariantData()) {
+                return null;
+            }
+
+            const colorInput = document.getElementById("selectedColorInput");
+            const weightInput = document.getElementById("selectedWeightInput");
+            const dimensionInput = document.getElementById("selectedDimensionInput");
+
+            const selectedColor = normalizeVariantValue(colorInput ? colorInput.value : "");
+            const selectedWeight = normalizeVariantValue(weightInput ? weightInput.value : "");
+            const selectedDimension = normalizeVariantValue(dimensionInput ? dimensionInput.value : "");
+
+            return productVariants.find(v =>
+                (!hasColorOptions || normalizeVariantValue(v.colorName) === selectedColor) &&
+                (!hasWeightOptions || normalizeVariantValue(v.weightName) === selectedWeight) &&
+                (!hasDimensionOptions || normalizeVariantValue(v.dimensionName) === selectedDimension)
+            );
+        }
+
+        function getSelectedVariantStock() {
+            if (!hasVariantData()) {
+                return productTotalStock;
+            }
+
+            const variant = getSelectedVariant();
+
+            if (!variant) {
+                return 0;
+            }
+
+            return parseInt(variant.stock || "0");
+        }
+
+        function getInputValue(inputId) {
+            const input = document.getElementById(inputId);
+            return normalizeVariantValue(input ? input.value : "");
+        }
+
+        function getCandidateStock(type, value) {
+            if (!hasVariantData()) {
+                return productTotalStock;
+            }
+
+            const candidateValue = normalizeVariantValue(value);
+
+            const selectedColor = getInputValue("selectedColorInput");
+            const selectedWeight = getInputValue("selectedWeightInput");
+            const selectedDimension = getInputValue("selectedDimensionInput");
+
+            let totalStock = 0;
+
+            productVariants.forEach(v => {
+                const vColor = normalizeVariantValue(v.colorName);
+                const vWeight = normalizeVariantValue(v.weightName);
+                const vDimension = normalizeVariantValue(v.dimensionName);
+                const vStock = parseInt(v.stock || "0");
+
+                let matchColor = true;
+                let matchWeight = true;
+                let matchDimension = true;
+
+                if (hasColorOptions) {
+                    if (type === "color") {
+                        matchColor = vColor === candidateValue;
+                    } else if (selectedColor) {
+                        matchColor = vColor === selectedColor;
+                    }
+                }
+
+                if (hasWeightOptions) {
+                    if (type === "weight") {
+                        matchWeight = vWeight === candidateValue;
+                    } else if (selectedWeight) {
+                        matchWeight = vWeight === selectedWeight;
+                    }
+                }
+
+                if (hasDimensionOptions) {
+                    if (type === "dimension") {
+                        matchDimension = vDimension === candidateValue;
+                    } else if (selectedDimension) {
+                        matchDimension = vDimension === selectedDimension;
+                    }
+                }
+
+                if (matchColor && matchWeight && matchDimension) {
+                    totalStock += vStock;
+                }
+            });
+
+            return totalStock;
+        }
+
+        function setOptionDisabled(button, disabled) {
+            if (!button) return;
+
+            button.disabled = disabled;
+
+            if (disabled) {
+                button.classList.add("variant-chip-disabled");
+
+                if (button.classList.contains("variant-chip-active")) {
+                    button.classList.remove("variant-chip-active");
+
+                    const colorInput = document.getElementById("selectedColorInput");
+                    const weightInput = document.getElementById("selectedWeightInput");
+                    const dimensionInput = document.getElementById("selectedDimensionInput");
+
+                    if (button.dataset.colorName && colorInput && colorInput.value === button.dataset.colorName) {
+                        colorInput.value = "";
+                    }
+
+                    if (button.dataset.weightName && weightInput && weightInput.value === button.dataset.weightName) {
+                        weightInput.value = "";
+                    }
+
+                    if (button.dataset.dimensionName && dimensionInput && dimensionInput.value === button.dataset.dimensionName) {
+                        dimensionInput.value = "";
+                    }
+                }
+            } else {
+                button.classList.remove("variant-chip-disabled");
+            }
+        }
+
+       function refreshVariantOptionStates() {
+    if (!hasVariantData()) return;
+
+    document.querySelectorAll("#weightChipGroup .variant-chip").forEach(button => {
+        const weightName = button.dataset.weightName || "";
+        const stock = getCandidateStock("weight", weightName);
+
+        setOptionDisabled(button, stock <= 0);
+
+        const stockText = button.querySelector(".variant-stock-text");
+        if (stockText) {
+            stockText.textContent = stock <= 0 ? "Hết hàng" : `Còn ${stock}`;
+        }
+
+        button.dataset.stock = stock;
+    });
+
+    document.querySelectorAll("#dimensionChipGroup .variant-chip").forEach(button => {
+        const dimensionName = button.dataset.dimensionName || "";
+        const stock = getCandidateStock("dimension", dimensionName);
+
+        setOptionDisabled(button, stock <= 0);
+
+        const stockText = button.querySelector(".variant-stock-text");
+        if (stockText) {
+            stockText.textContent = stock <= 0 ? "Hết hàng" : `Còn ${stock}`;
+        }
+
+        button.dataset.stock = stock;
+    });
+}
+        function updateQuantityMaxBySelectedVariant() {
+            const qtyInput = document.getElementById("quantityInput");
+            const variantHint = document.getElementById("variantHint");
+            const stockBox = document.getElementById("selectedVariantStockBox");
+            const stockText = document.getElementById("selectedVariantStockText");
+
+            if (!qtyInput) return;
+
+            const stock = getSelectedVariantStock();
+            const hasAllRequired = hasAllRequiredVariantSelections();
+            const selectedVariant = getSelectedVariant();
+
+            qtyInput.max = stock > 0 ? stock : 1;
+
+            const currentValue = parseInt(qtyInput.value || "1");
+
+            if (currentValue > stock) {
+                qtyInput.value = stock > 0 ? stock : 1;
+            }
+
+            if (stockBox && stockText) {
+                if (hasAllRequired && stock > 0 && (!hasVariantData() || selectedVariant)) {
+                    stockBox.classList.remove("d-none");
+                    stockText.textContent = `Còn ${stock} sản phẩm`;
+                } else {
+                    stockBox.classList.add("d-none");
+                    stockText.textContent = "";
+                }
+            }
+
+            if (variantHint) {
+                if (!hasAllRequired) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Vui lòng chọn thông số trước khi thêm vào giỏ hàng.";
+                    return;
+                }
+
+                if (hasVariantData() && !selectedVariant) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này chưa có trong kho.";
+                    return;
+                }
+
+                if (stock <= 0) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này hiện đã hết hàng.";
+                    return;
+                }
+
+                variantHint.classList.add("d-none");
+                variantHint.textContent = "";
+            }
+        }
+
+        function hasAllRequiredVariantSelections() {
+            const colorInput = document.getElementById("selectedColorInput");
+            const weightInput = document.getElementById("selectedWeightInput");
+            const dimensionInput = document.getElementById("selectedDimensionInput");
+
+            const needsColor = !!colorInput;
+            const needsWeight = !!weightInput;
+            const needsDimension = !!dimensionInput;
+
+            const hasColor = !needsColor || (colorInput.value && colorInput.value.trim() !== "");
+            const hasWeight = !needsWeight || (weightInput.value && weightInput.value.trim() !== "");
+            const hasDimension = !needsDimension || (dimensionInput.value && dimensionInput.value.trim() !== "");
+
+            return hasColor && hasWeight && hasDimension;
+        }
+
+        function changeMainImage(imageUrl, element) {
+            const mainImage = document.getElementById("mainProductImage");
+
+            if (mainImage) {
+                mainImage.src = imageUrl;
+            }
+
+            document.querySelectorAll(".detail-gallery-thumb-btn").forEach(btn => {
+                btn.classList.remove("active-thumb");
+            });
+
+            if (element) {
+                element.classList.add("active-thumb");
+            }
+
+            const colorName = element?.dataset?.colorName;
+
+            if (colorName) {
+                const hiddenInput = document.getElementById("selectedColorInput");
+                const colorGroup = document.getElementById("colorChipGroup");
+
+                if (colorGroup) {
+                    colorGroup.querySelectorAll(".variant-chip").forEach(chip => {
+                        chip.classList.remove("variant-chip-active");
+                    });
+
+                    const matchedChip = Array.from(colorGroup.querySelectorAll(".variant-chip"))
+                        .find(chip => chip.dataset.colorName === colorName);
+
+                    if (matchedChip && !matchedChip.disabled && !matchedChip.classList.contains("color-card-disabled")) {
+                        if (hiddenInput) {
+                            hiddenInput.value = colorName;
+                        }
+
+                        matchedChip.classList.add("variant-chip-active");
+                        updateQuantityMaxBySelectedColor(matchedChip);
+                    }
+                }
+
+                const colorError = document.getElementById("colorError");
+
+                if (colorError) {
+                    colorError.classList.add("d-none");
+                }
+            }
+
+            updateQuantityMaxBySelectedVariant();
+            updateAddToCartButtonState();
+        }
+
+        function selectColorAndImage(button, hiddenInputId, value, imageUrl) {
+            if (!button || button.disabled || button.classList.contains("color-card-disabled")) {
+                return;
+            }
+
+            selectVariantChip(button, hiddenInputId, value);
+
+            const mainImage = document.getElementById("mainProductImage");
+
+            if (mainImage && imageUrl) {
+                mainImage.src = imageUrl;
+            }
+
+            document.querySelectorAll(".detail-gallery-thumb-btn").forEach(btn => {
+                btn.classList.remove("active-thumb");
+
+                const img = btn.querySelector("img");
+
+                if (img && img.getAttribute("src") === imageUrl) {
+                    btn.classList.add("active-thumb");
+                }
+            });
+
+            updateQuantityMaxBySelectedColor(button);
+            updateQuantityMaxBySelectedVariant();
+            updateAddToCartButtonState();
+        }
+
+        function updateQuantityMaxBySelectedColor(button) {
+            const qtyInput = document.getElementById("quantityInput");
+
+            if (!qtyInput || !button) return;
+
+            const colorStock = parseInt(button.dataset.colorStock || "0");
+            const fallbackMax = parseInt(qtyInput.getAttribute("data-product-stock") || qtyInput.max || "1");
+
+            const maxQty = colorStock > 0 ? colorStock : fallbackMax;
+
+            qtyInput.max = maxQty > 0 ? maxQty : 1;
+
+            const currentValue = parseInt(qtyInput.value || "1");
+
+            if (currentValue > qtyInput.max) {
+                qtyInput.value = qtyInput.max;
+            }
+        }
+
+        function updateAddToCartButtonState() {
+            const colorInput = document.getElementById("selectedColorInput");
+            const addToCartBtn = document.getElementById("addToCartBtn");
+            const buyNowBtn = document.getElementById("buyNowBtn");
+            const variantHint = document.getElementById("variantHint");
+
+            if (!addToCartBtn && !buyNowBtn) return;
+
+            const colorButtons = document.querySelectorAll("#colorChipGroup .color-card-option");
+
+            const hasAvailableColor = colorButtons.length === 0
+                ? true
+                : Array.from(colorButtons).some(x => !x.disabled && !x.classList.contains("color-card-disabled"));
+
+            const hasAllRequired = hasAllRequiredVariantSelections();
+            const selectedVariant = getSelectedVariant();
+            const selectedStock = getSelectedVariantStock();
+
+            const canEnable =
+                hasAvailableColor &&
+                hasAllRequired &&
+                selectedStock > 0 &&
+                (!hasVariantData() || !!selectedVariant);
+
+            if (addToCartBtn) {
+                addToCartBtn.disabled = !canEnable;
+            }
+
+            if (buyNowBtn) {
+                buyNowBtn.disabled = !canEnable;
+            }
+
+            if (variantHint) {
+                if (!hasAvailableColor && colorInput) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Tất cả màu của sản phẩm này hiện đã hết hàng.";
+                } else if (!hasAllRequired) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Vui lòng chọn thông số trước khi thêm vào giỏ hàng.";
+                } else if (hasVariantData() && !selectedVariant) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này chưa có trong kho.";
+                } else if (selectedStock <= 0) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này hiện đã hết hàng.";
+                } else {
+                    variantHint.classList.add("d-none");
+                    variantHint.textContent = "";
+                }
+            }
+        }
+
+        function selectVariantChip(button, hiddenInputId, value) {
+            if (!button || button.disabled || button.classList.contains("variant-chip-disabled")) {
+                return;
+            }
+
+            const hiddenInput = document.getElementById(hiddenInputId);
+
+            if (!hiddenInput) return;
+
+            hiddenInput.value = value;
+
+            const group = button.parentElement;
+
+            if (group) {
+                group.querySelectorAll(".variant-chip").forEach(chip => {
+                    chip.classList.remove("variant-chip-active");
+                });
+            }
+
+            button.classList.add("variant-chip-active");
+
+            if (hiddenInputId === "selectedColorInput") {
+                const colorError = document.getElementById("colorError");
+                if (colorError) colorError.classList.add("d-none");
+            }
+
+            if (hiddenInputId === "selectedWeightInput") {
+                const weightError = document.getElementById("weightError");
+                if (weightError) weightError.classList.add("d-none");
+            }
+
+            if (hiddenInputId === "selectedDimensionInput") {
+                const dimensionError = document.getElementById("dimensionError");
+                if (dimensionError) dimensionError.classList.add("d-none");
+            }
+
+            refreshVariantOptionStates();
+            updateQuantityMaxBySelectedVariant();
+            updateAddToCartButtonState();
+        }
+
+        function validateVariantSelection() {
+            const colorInput = document.getElementById("selectedColorInput");
+            const weightInput = document.getElementById("selectedWeightInput");
+            const dimensionInput = document.getElementById("selectedDimensionInput");
+
+            const colorError = document.getElementById("colorError");
+            const weightError = document.getElementById("weightError");
+            const dimensionError = document.getElementById("dimensionError");
+
+            let isValid = true;
+            let firstErrorElement = null;
+
+            if (colorError) colorError.classList.add("d-none");
+            if (weightError) weightError.classList.add("d-none");
+            if (dimensionError) dimensionError.classList.add("d-none");
+
+            document.querySelectorAll(".purchase-group-kita").forEach(x => {
+                x.classList.remove("variant-soft-error");
+            });
+
+            if (colorInput && !colorInput.value) {
+                if (colorError) {
+                    colorError.classList.remove("d-none");
+
+                    const group = colorError.closest(".purchase-group-kita");
+
+                    if (group) {
+                        group.classList.add("variant-soft-error");
+                        firstErrorElement = group;
+                    }
+                }
+
+                isValid = false;
+            }
+
+            if (weightInput && !weightInput.value) {
+                if (weightError) {
+                    weightError.classList.remove("d-none");
+
+                    const group = weightError.closest(".purchase-group-kita");
+
+                    if (group && !firstErrorElement) {
+                        group.classList.add("variant-soft-error");
+                        firstErrorElement = group;
+                    }
+                }
+
+                isValid = false;
+            }
+
+            if (dimensionInput && !dimensionInput.value) {
+                if (dimensionError) {
+                    dimensionError.classList.remove("d-none");
+
+                    const group = dimensionError.closest(".purchase-group-kita");
+
+                    if (group && !firstErrorElement) {
+                        group.classList.add("variant-soft-error");
+                        firstErrorElement = group;
+                    }
+                }
+
+                isValid = false;
+            }
+
+            const selectedVariant = getSelectedVariant();
+            const selectedStock = getSelectedVariantStock();
+            const variantHint = document.getElementById("variantHint");
+
+            if (isValid && hasVariantData() && !selectedVariant) {
+                isValid = false;
+
+                if (variantHint) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này chưa có trong kho.";
+                    firstErrorElement = variantHint;
+                }
+            }
+
+            if (isValid && selectedStock <= 0) {
+                isValid = false;
+
+                if (variantHint) {
+                    variantHint.classList.remove("d-none");
+                    variantHint.textContent = "Biến thể này hiện đã hết hàng.";
+                    firstErrorElement = variantHint;
+                }
+            }
+
+            if (!isValid && firstErrorElement) {
+                firstErrorElement.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+            }
+
+            return isValid;
+        }
+
+        function validateReviewForm() {
+            const rating = document.getElementById("reviewRating");
+            const comment = document.getElementById("reviewComment");
+            const ratingError = document.getElementById("reviewRatingError");
+            const commentError = document.getElementById("reviewCommentError");
+
+            let isValid = true;
+
+            if (ratingError) ratingError.classList.add("d-none");
+            if (commentError) commentError.classList.add("d-none");
+
+            if (!rating || !rating.value) {
+                if (ratingError) ratingError.classList.remove("d-none");
+                isValid = false;
+            }
+
+            if (!comment || comment.value.trim().length < 10) {
+                if (commentError) commentError.classList.remove("d-none");
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        document.addEventListener("click", function (e) {
+            const btn = e.target.closest(".js-wishlist-toggle");
+            if (!btn) return;
+
+            const productId = btn.dataset.productId;
+
+            fetch(`/Wishlist/Toggle/${productId}`, {
+                method: "POST"
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) return;
+
+                const icon = btn.querySelector("i");
+
+                if (data.isAdded) {
+                    btn.classList.add("active");
+                    icon.className = "bi bi-heart-fill";
+                } else {
+                    btn.classList.remove("active");
+                    icon.className = "bi bi-heart";
+                }
+
+                const badge = document.querySelector(".wishlist-badge");
+
+                if (badge) {
+                    badge.textContent = data.count;
+
+                    if (data.count > 0) {
+                        badge.style.display = "inline-flex";
+                    } else {
+                        badge.style.display = "none";
+                    }
+                }
+            });
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            refreshVariantOptionStates();
+            updateQuantityMaxBySelectedVariant();
+            updateAddToCartButtonState();
+
+            const quantityInput = document.getElementById("quantityInput");
+
+            if (quantityInput) {
+                quantityInput.addEventListener("input", function () {
+                    const max = parseInt(this.max || "1");
+                    const value = parseInt(this.value || "1");
+
+                    if (value > max) {
+                        this.value = max;
+                    }
+
+                    if (value < 1 || isNaN(value)) {
+                        this.value = 1;
+                    }
+                });
+            }
+
+            const reviewComment = document.getElementById("reviewComment");
+            const reviewRating = document.getElementById("reviewRating");
+
+            if (reviewComment) {
+                reviewComment.addEventListener("input", function () {
+                    const reviewCommentError = document.getElementById("reviewCommentError");
+
+                    if (reviewCommentError && this.value.trim().length >= 10) {
+                        reviewCommentError.classList.add("d-none");
+                    }
+                });
+            }
+
+            if (reviewRating) {
+                reviewRating.addEventListener("change", function () {
+                    const reviewRatingError = document.getElementById("reviewRatingError");
+
+                    if (reviewRatingError && this.value) {
+                        reviewRatingError.classList.add("d-none");
+                    }
+                });
+            }
+
+            const moreReviewBtn = document.getElementById("btnShowMoreReviews");
+            const reviewMoreBox = document.getElementById("reviewMoreBox");
+
+            if (moreReviewBtn && reviewMoreBox) {
+                moreReviewBtn.addEventListener("click", function () {
+                    const isHidden = reviewMoreBox.classList.contains("d-none");
+
+                    if (isHidden) {
+                        reviewMoreBox.classList.remove("d-none");
+                        moreReviewBtn.textContent = moreReviewBtn.dataset.expandedText || "Thu gọn đánh giá";
+                    } else {
+                        reviewMoreBox.classList.add("d-none");
+                        moreReviewBtn.textContent = moreReviewBtn.dataset.collapsedText || "Xem thêm đánh giá";
+
+                        moreReviewBtn.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center"
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const tabButtons = document.querySelectorAll(".detail-tab-btn");
+
+        tabButtons.forEach(button => {
+            button.addEventListener("click", function () {
+                const target = this.getAttribute("data-tab-target");
+
+                document.querySelectorAll(".detail-tab-btn").forEach(btn => {
+                    btn.classList.remove("active");
+                });
+
+                document.querySelectorAll(".detail-tab-panel").forEach(panel => {
+                    panel.classList.remove("active");
+                });
+
+                this.classList.add("active");
+
+                const panel = document.querySelector(target);
+                if (panel) {
+                    panel.classList.add("active");
+                }
+            });
+        });
+    });
+</script>
+}

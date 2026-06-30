@@ -1,0 +1,125 @@
+@model KitaShop.Models.Contact
+@{
+    ViewData["Title"] = "Chi tiết liên hệ";
+    string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminContact") ?? "/AdminContact";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+
+        <li class="breadcrumb-item">
+            <a href="@returnUrl">Quản lý liên hệ</a>
+        </li>
+
+        <li class="breadcrumb-item active">Chi tiết liên hệ</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị liên hệ</div>
+        <h1 class="section-title">Chi tiết liên hệ</h1>
+        <div class="section-desc">Xem nội dung khách gửi và lưu phản hồi từ admin.</div>
+    </div>
+
+    <div>
+        <a href="@returnUrl" class="btn-soft">
+            ← Quay lại danh sách
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Thông tin người gửi</h5>
+
+            <div class="order-detail-info">
+                <div>
+                    <strong>Họ tên:</strong> @Model.Name
+                </div>
+
+                <div>
+                    <strong>Email:</strong> @Model.Email
+                </div>
+
+                <div>
+                    <strong>Ngày gửi:</strong> @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+                </div>
+
+                <div>
+                    <strong>Trạng thái:</strong>
+                    @if (Model.IsReplied)
+                    {
+                        <span class="badge bg-success">Đã phản hồi</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Chưa phản hồi</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="detail-card mb-4">
+            <h5 class="detail-section-title mb-3">Nội dung khách hàng gửi</h5>
+
+            <div class="review-content">
+                @Model.Message
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h5 class="detail-section-title mb-3">Phản hồi của admin</h5>
+
+            <form asp-action="Reply"
+                  method="post"
+                  class="js-loading-form">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="id"
+                       value="@Model.Id" />
+
+                <input type="hidden"
+                       name="returnUrl"
+                       value="@returnUrl" />
+
+                <div class="mb-3">
+                    <textarea name="reply"
+                              class="form-control checkout-textarea"
+                              rows="6"
+                              placeholder="Nhập nội dung phản hồi...">@Model.Reply</textarea>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit"
+                            class="btn-kita"
+                            data-loading-text="Đang lưu phản hồi...">
+                        Lưu phản hồi
+                    </button>
+
+                    <a href="@returnUrl" class="btn-kita-outline">
+                        Hủy
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

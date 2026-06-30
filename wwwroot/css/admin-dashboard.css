@@ -1,0 +1,741 @@
+/* =========================
+   ADMIN DASHBOARD CORE
+========================= */
+
+.fade-in {
+    animation: fadeInUp .45s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.admin-quick-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-kpi-card,
+.admin-mini-card,
+.admin-chart-card,
+.admin-highlight-card,
+.admin-product-card {
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+
+.admin-kpi-card:hover,
+.admin-mini-card:hover,
+.admin-chart-card:hover,
+.admin-highlight-card:hover,
+.admin-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px rgba(63, 49, 45, 0.08);
+    border-color: #dcc3b7;
+}
+
+/* =========================
+   KPI CARDS
+========================= */
+
+.admin-kpi-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 22px;
+    border: 1px solid #eadfd8;
+    box-shadow: 0 10px 24px rgba(0,0,0,.03);
+    min-height: 180px;
+}
+
+.admin-kpi-card .kpi-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #7b6a64;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-kpi-card .kpi-value {
+    font-size: 36px;
+    font-weight: 900;
+    margin-top: 16px;
+    color: #3f312d;
+    line-height: 1.1;
+    word-break: break-word;
+}
+
+.admin-kpi-card .kpi-sub {
+    margin-top: 10px;
+    color: #8a7871;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.kpi-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f2ed;
+    color: #c97b63;
+    font-size: 20px;
+    flex-shrink: 0;
+    transition: transform .2s ease;
+}
+
+.admin-kpi-card:hover .kpi-icon-wrap {
+    transform: scale(1.06);
+}
+
+.admin-kpi-card.primary {
+    border-left: 5px solid #c97b63;
+}
+
+.admin-kpi-card.revenue {
+    border-left: 5px solid #1f8b4c;
+}
+
+.admin-kpi-card.warning {
+    border-left: 5px solid #c87a16;
+}
+
+.admin-kpi-card.danger {
+    border-left: 5px solid #d14545;
+}
+
+/* =========================
+   MINI CARDS
+========================= */
+
+.admin-mini-card {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 18px;
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid #eadfd8;
+    box-shadow: 0 10px 24px rgba(0,0,0,.03);
+    min-height: 96px;
+}
+
+.admin-mini-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: #f8f2ed;
+    color: #c97b63;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.mini-label {
+    font-size: 13px;
+    color: #8a7871;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.mini-value {
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 1.1;
+    color: #3f312d;
+}
+
+/* =========================
+   CHART CARD
+========================= */
+
+.admin-chart-card {
+    background: #fff;
+    border: 1px solid #eadfd8;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.03);
+}
+
+.admin-chart-wrap {
+    height: 320px;
+}
+
+.admin-chart-note {
+    font-size: 13px;
+    color: #8b7a73;
+    font-weight: 600;
+}
+
+/* =========================
+   HIGHLIGHT CARD
+========================= */
+
+.admin-highlight-card {
+    background: linear-gradient(135deg, #c97b63 0%, #a85f49 100%);
+    border-radius: 24px;
+    padding: 24px;
+    color: #fff;
+    box-shadow: 0 16px 30px rgba(169, 95, 73, 0.18);
+    border: 1px solid rgba(255,255,255,.08);
+}
+
+.highlight-label {
+    font-size: 14px;
+    opacity: 0.92;
+    margin-bottom: 10px;
+    font-weight: 700;
+}
+
+.highlight-value {
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    word-break: break-word;
+}
+
+.highlight-sub {
+    font-size: 14px;
+    line-height: 1.7;
+    opacity: 0.92;
+}
+
+.highlight-divider {
+    height: 1px;
+    background: rgba(255,255,255,.22);
+    margin: 18px 0;
+}
+
+.highlight-mini-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.highlight-mini-item {
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.mini-item-label {
+    display: block;
+    font-size: 13px;
+    opacity: 0.88;
+    margin-bottom: 6px;
+}
+
+.highlight-mini-item strong {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+/* =========================
+   SIDE LINKS
+========================= */
+
+.admin-side-links {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    transition: .2s ease;
+}
+
+.admin-side-link:hover {
+    background: rgba(255,255,255,.16);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+/* =========================
+   TABLE / VIEW BTN
+========================= */
+
+.admin-table tbody tr:hover {
+    background: #fffaf7;
+}
+
+.btn-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #eadfd8;
+    border-radius: 999px;
+    color: #3f312d;
+    text-decoration: none;
+    background: #fff;
+    transition: .2s ease;
+}
+
+.btn-view:hover {
+    color: #c97b63;
+    border-color: #d9b7a9;
+    background: #fff8f3;
+}
+
+/* =========================
+   PRODUCT CARDS IN DASHBOARD
+========================= */
+
+.admin-product-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #eadfd8;
+    border-radius: 18px;
+    padding: 14px;
+    background: #fffdfb;
+    height: 100%;
+}
+
+.admin-product-card.low-stock {
+    border-color: #f0d2d2;
+    background: #fffafa;
+}
+
+.admin-product-card .btn {
+    flex-shrink: 0;
+}
+
+/* =========================
+   LEGACY DASHBOARD SUPPORT
+========================= */
+
+/* .admin-stat-card {
+    position: relative;
+    background: linear-gradient(135deg, #fff8f3 0%, #fffdfb 100%);
+    border: 1px solid #eadfd8;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.03);
+    overflow: hidden;
+    min-height: 150px;
+}
+
+.admin-stat-label {
+    color: #7b6a64;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.admin-stat-value {
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 800;
+    color: #3f312d;
+}
+
+.admin-stat-icon {
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
+    font-size: 34px;
+    opacity: 0.22;
+}
+
+.admin-summary-card {
+    background: #fff;
+    border: 1px solid #eadfd8;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.03);
+    min-height: 120px;
+}
+
+.admin-summary-title {
+    color: #7b6a64;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.admin-summary-value {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: break-word;
+}
+
+.admin-revenue-box {
+    background: linear-gradient(135deg, #c97b63 0%, #a85f49 100%);
+    border-radius: 22px;
+    padding: 24px;
+    color: #fff;
+}
+
+.admin-revenue-label {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 10px;
+}
+
+.admin-revenue-value {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.admin-quick-links {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-quick-link {
+    display: block;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid #eadfd8;
+    background: #fffaf7;
+    color: #3f312d;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.admin-quick-link:hover {
+    background: #fff1e8;
+    color: #a85f49;
+}
+
+.admin-low-stock-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid #eadfd8;
+    border-radius: 18px;
+    padding: 14px;
+    background: #fffdfb;
+    height: 100%;
+}
+
+.admin-low-stock-thumb {
+    width: 74px;
+    height: 74px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #f3ece7;
+    border: 1px solid #eadfd8;
+    flex-shrink: 0;
+}
+
+.admin-low-stock-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-low-stock-name {
+    font-weight: 800;
+    color: #3f312d;
+    line-height: 1.5;
+    margin-bottom: 6px;
+}
+
+.admin-low-stock-meta {
+    color: #7b6a64;
+    font-size: 14px;
+    line-height: 1.7;
+} */
+
+/* =========================
+   DARK MODE
+========================= */
+
+body.admin-dark {
+    background: #181513;
+    color: #f4ece7;
+}
+
+body.admin-dark .page-content,
+body.admin-dark .site-footer {
+    background: #181513;
+}
+
+body.admin-dark .detail-card,
+body.admin-dark .admin-kpi-card,
+body.admin-dark .admin-mini-card,
+body.admin-dark .admin-chart-card,
+body.admin-dark .admin-highlight-card,
+body.admin-dark .admin-product-card,
+body.admin-dark .table-kita,
+body.admin-dark .admin-card,
+body.admin-dark .admin-stat-card,
+body.admin-dark .admin-summary-card,
+body.admin-dark .admin-low-stock-item {
+    background: #221d1a !important;
+    border-color: #3a302b !important;
+    color: #f4ece7 !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+body.admin-dark .section-title,
+body.admin-dark .detail-section-title,
+body.admin-dark .mini-value,
+body.admin-dark .kpi-value,
+body.admin-dark .highlight-value,
+body.admin-dark .admin-low-stock-name,
+body.admin-dark .admin-stat-value,
+body.admin-dark .admin-summary-value,
+body.admin-dark .admin-revenue-value {
+    color: #fff7f2 !important;
+}
+
+body.admin-dark .section-desc,
+body.admin-dark .mini-label,
+body.admin-dark .admin-chart-note,
+body.admin-dark .kpi-sub,
+body.admin-dark .admin-kpi-card .kpi-top,
+body.admin-dark .highlight-sub,
+body.admin-dark .admin-low-stock-meta,
+body.admin-dark .highlight-mini-item .mini-item-label,
+body.admin-dark .admin-stat-label,
+body.admin-dark .admin-summary-title,
+body.admin-dark .admin-revenue-label {
+    color: #cdbdb4 !important;
+}
+
+body.admin-dark .kpi-icon-wrap,
+body.admin-dark .admin-mini-icon,
+body.admin-dark .btn-view {
+    background: #2b241f;
+    border-color: #433730;
+    color: #ffb699;
+}
+
+body.admin-dark .table-kita thead th {
+    background: #2b241f;
+    color: #f4ece7;
+}
+
+body.admin-dark .admin-table tbody tr:hover {
+    background: #2a231f;
+}
+
+body.admin-dark .btn-soft {
+    background: #2b241f;
+    border-color: #433730;
+    color: #f4ece7;
+}
+
+body.admin-dark .btn-soft:hover {
+    color: #ffb699;
+    background: #322923;
+}
+
+body.admin-dark .admin-side-link {
+    background: rgba(255,255,255,.10);
+    border-color: rgba(255,255,255,.12);
+    color: #fff;
+}
+
+body.admin-dark .admin-side-link:hover {
+    background: rgba(255,255,255,.16);
+    color: #fff;
+}
+
+body.admin-dark .status-pill {
+    opacity: 0.95;
+}
+
+body.admin-dark .table {
+    color: #f2f2f2;
+}
+
+body.admin-dark .table thead th {
+    color: #d7d7d7;
+}
+
+body.admin-dark .table td,
+body.admin-dark .table th {
+    border-color: rgba(255,255,255,0.08);
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 991.98px) {
+    .highlight-value {
+        font-size: 34px;
+    }
+
+    .admin-chart-wrap {
+        height: 320px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .admin-kpi-card .kpi-value,
+    .admin-stat-value,
+    .admin-revenue-value {
+        font-size: 28px;
+    }
+
+    .highlight-mini-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-product-card,
+    .admin-low-stock-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .admin-product-card .btn {
+        width: 100%;
+    }
+}
+.filter-date {
+    width: 150px;
+    border-radius: 14px;
+    border: 1px solid rgba(201, 121, 93, 0.25);
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #4b3f3a;
+    background: #fff;
+}
+
+.filter-date:focus {
+    border-color: #c9795d;
+    box-shadow: 0 0 0 0.15rem rgba(201, 121, 93, 0.15);
+}
+/*====================*/
+.admin-more-note {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #fff7f3;
+    color: #7b6258;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px dashed #ead8cf;
+}
+
+.admin-more-note a {
+    color: #c9795d;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.admin-more-note a:hover {
+    text-decoration: underline;
+}
+/* =========================================================
+   DASHBOARD TOOLBAR - NEAT & EVEN VERSION
+========================================================= */
+
+.admin-dashboard-toolbar {
+    background: #fff;
+    border: 1px solid #eaded8;
+    border-radius: 22px;
+    padding: 18px 22px;
+    box-shadow: 0 10px 28px rgba(83, 58, 48, 0.045);
+    margin-bottom: 26px;
+}
+
+.admin-dashboard-toolbar-form {
+    display: grid;
+    grid-template-columns: 220px 220px 170px 170px 150px 160px;
+    gap: 14px;
+    align-items: end;
+}
+
+.admin-dashboard-date-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-dashboard-date-group label {
+    font-size: 14px;
+    font-weight: 850;
+    color: #5f504b;
+    line-height: 1.2;
+}
+
+.admin-dashboard-date-input {
+    width: 100%;
+    height: 52px;
+    border: 1.5px solid #eadbd5;
+    border-radius: 16px;
+    padding: 0 16px;
+    color: #3f332f;
+    font-size: 16px;
+    font-weight: 750;
+    background: #fff;
+    outline: none;
+}
+
+.admin-dashboard-date-input:focus {
+    border-color: #c97b63;
+    box-shadow: 0 0 0 4px rgba(201, 123, 99, 0.12);
+}
+
+.admin-dashboard-toolbar-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: 16px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15.5px;
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+/* Cho nút Lọc nổi bật hơn */
+.admin-dashboard-toolbar-btn.btn-kita {
+    min-width: 0;
+}
+
+/* Responsive */
+@media (max-width: 1500px) {
+    .admin-dashboard-toolbar-form {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .admin-dashboard-toolbar-form {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .admin-dashboard-toolbar {
+        padding: 16px;
+        border-radius: 20px;
+    }
+
+    .admin-dashboard-toolbar-form {
+        grid-template-columns: 1fr;
+    }
+}

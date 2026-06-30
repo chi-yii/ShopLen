@@ -1,0 +1,78 @@
+@model KitaShop.ViewModels.SupportTicketCreateViewModel
+@{
+    ViewData["Title"] = "Tạo yêu cầu hỗ trợ";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a asp-action="Index">Hỗ trợ của tôi</a>
+        </li>
+        <li class="breadcrumb-item active">Tạo yêu cầu</li>
+    </ol>
+</nav>
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Hỗ trợ</div>
+        <h1 class="section-title">Tạo yêu cầu hỗ trợ</h1>
+        <div class="section-desc">Mô tả vấn đề của bạn để shop phản hồi nhanh hơn.</div>
+    </div>
+</div>
+
+<div class="detail-card">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                <input asp-for="FullName" class="form-control checkout-input" />
+                <span asp-validation-for="FullName" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                <input asp-for="Email" class="form-control checkout-input" />
+                <span asp-validation-for="Email" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                <input asp-for="Phone" class="form-control checkout-input" />
+                <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Priority" class="form-label fw-semibold">Mức độ ưu tiên</label>
+                <select asp-for="Priority" class="form-select checkout-input">
+                    <option value="Low">Thấp</option>
+                    <option value="Normal">Bình thường</option>
+                    <option value="High">Cao</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Subject" class="form-label fw-semibold">Tiêu đề</label>
+                <input asp-for="Subject" class="form-control checkout-input" />
+                <span asp-validation-for="Subject" class="text-danger validation-message"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Message" class="form-label fw-semibold">Nội dung</label>
+                <textarea asp-for="Message" class="form-control checkout-textarea" rows="6"></textarea>
+                <span asp-validation-for="Message" class="text-danger validation-message"></span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-kita mt-4">Gửi yêu cầu</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,248 @@
+.support-admin-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+    min-height: 760px;
+}
+
+.support-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.support-sidebar-card {
+    background: #fff;
+    border: 1px solid #eadfd8;
+    border-radius: 24px;
+    padding: 18px;
+}
+
+.support-filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.support-sidebar-list {
+    background: #fff;
+    border: 1px solid #eadfd8;
+    border-radius: 24px;
+    overflow: hidden;
+    min-height: 620px;
+    max-height: 620px;
+    overflow-y: auto;
+}
+
+.support-ticket-item {
+    display: block;
+    padding: 16px 18px;
+    border-bottom: 1px solid #f1e6df;
+    text-decoration: none;
+    color: #3f312d;
+    transition: background .2s ease;
+}
+
+.support-ticket-item:hover {
+    background: #fff8f4;
+    color: #3f312d;
+}
+
+.support-ticket-item.active {
+    background: #fff3ec;
+}
+
+.support-ticket-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.support-ticket-time {
+    font-size: 12px;
+    color: #8b7a73;
+    white-space: nowrap;
+}
+
+.support-ticket-subject {
+    font-weight: 600;
+    margin-bottom: 10px;
+    line-height: 1.45;
+}
+
+.support-ticket-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.support-priority,
+.support-code {
+    font-size: 12px;
+    color: #8b7a73;
+    background: #f8f2ee;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.support-chat-panel {
+    background: #fff;
+    border: 1px solid #eadfd8;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    min-height: 760px;
+    overflow: hidden;
+}
+
+.support-chat-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid #eadfd8;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: #fffaf7;
+}
+
+.support-chat-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #3f312d;
+}
+
+.support-chat-subtitle {
+    margin-top: 4px;
+    color: #8b7a73;
+    font-size: 14px;
+}
+
+.support-status-form {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.support-chat-body {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: #fffdfb;
+}
+
+.support-bubble-row {
+    display: flex;
+    margin-bottom: 16px;
+}
+
+.support-bubble-row.left {
+    justify-content: flex-start;
+}
+
+.support-bubble-row.right {
+    justify-content: flex-end;
+}
+
+.support-bubble-card {
+    max-width: 72%;
+    border-radius: 20px;
+    padding: 14px 16px;
+    border: 1px solid #eadfd8;
+    box-shadow: 0 8px 18px rgba(0,0,0,.03);
+}
+
+.support-bubble-card.user {
+    background: #fff;
+}
+
+.support-bubble-card.admin {
+    background: #f7efe9;
+}
+
+.support-bubble-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+    color: #8b7a73;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.support-bubble-text {
+    color: #3f312d;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.support-chat-reply {
+    border-top: 1px solid #eadfd8;
+    padding: 18px 20px;
+    background: #fff;
+}
+
+.support-reply-textarea {
+    border-radius: 18px;
+    min-height: 110px;
+}
+
+.support-chat-closed {
+    border-top: 1px solid #eadfd8;
+    padding: 18px 20px;
+    background: #fff8f6;
+    color: #9a5d4a;
+    font-weight: 700;
+}
+
+@media (max-width: 1199.98px) {
+    .support-admin-layout {
+        grid-template-columns: 320px 1fr;
+    }
+
+    .support-bubble-card {
+        max-width: 82%;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .support-admin-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .support-sidebar-list {
+        min-height: unset;
+        max-height: 360px;
+    }
+
+    .support-chat-panel {
+        min-height: 680px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .support-chat-header {
+        padding: 16px;
+    }
+
+    .support-chat-body {
+        padding: 16px;
+    }
+
+    .support-chat-reply {
+        padding: 16px;
+    }
+
+    .support-bubble-card {
+        max-width: 100%;
+    }
+
+    .support-status-form {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

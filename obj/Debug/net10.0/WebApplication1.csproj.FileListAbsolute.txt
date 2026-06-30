@@ -1,0 +1,8 @@
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/rpswa.dswa.cache.json
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.GeneratedMSBuildEditorConfig.editorconfig
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.AssemblyInfoInputs.cache
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.AssemblyInfo.cs
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.csproj.CoreCompileInputs.cache
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.MvcApplicationPartsAssemblyInfo.cache
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.RazorAssemblyInfo.cache
+/Users/macos/Documents/KitaShop/WebApplication1/obj/Debug/net10.0/WebApplication1.RazorAssemblyInfo.cs

@@ -1,0 +1,158 @@
+@model KitaShop.Models.Order
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+    var details = ViewBag.OrderDetails as List<KitaShop.Models.OrderDetail> ?? new();
+
+    string orderStatusText = Model.OrderStatus;
+    if (Model.OrderStatus == "Pending")
+    {
+        orderStatusText = "Chờ xử lý";
+    }
+    else if (Model.OrderStatus == "Confirmed")
+    {
+        orderStatusText = "Đã xác nhận";
+    }
+    else if (Model.OrderStatus == "Shipping")
+    {
+        orderStatusText = "Đang giao";
+    }
+    else if (Model.OrderStatus == "Completed")
+    {
+        orderStatusText = "Hoàn thành";
+    }
+    else if (Model.OrderStatus == "Cancelled")
+    {
+        orderStatusText = "Đã hủy";
+    }
+
+    string paymentMethodText = Model.PaymentMethod;
+    if (Model.PaymentMethod == "COD")
+    {
+        paymentMethodText = "Thanh toán khi nhận hàng";
+    }
+    else if (Model.PaymentMethod == "Banking")
+    {
+        paymentMethodText = "Chuyển khoản ngân hàng";
+    }
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb breadcrumb-kita">
+        <li class="breadcrumb-item">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        </li>
+        <li class="breadcrumb-item active">Đặt hàng thành công</li>
+    </ol>
+</nav>
+
+<div class="order-success-card">
+    <div class="order-success-icon">🎉</div>
+    <h1 class="order-success-title">Đặt hàng thành công</h1>
+    <p class="order-success-text">
+        Cảm ơn bạn đã mua hàng tại Kita Shop. Đơn hàng của bạn đã được ghi nhận và sẽ được xử lý sớm nhất.
+    </p>
+
+    <div class="order-success-meta">
+        <div><strong>Mã đơn hàng:</strong> #@Model.Id</div>
+        <div><strong>Ngày đặt:</strong> @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+        <div><strong>Trạng thái:</strong> @orderStatusText</div>
+        <div><strong>Thanh toán:</strong> @paymentMethodText</div>
+    </div>
+
+    <div class="order-success-actions">
+        <a asp-controller="Order" asp-action="MyOrders" class="btn-kita">
+            Xem đơn hàng của tôi
+        </a>
+        <a asp-controller="Home" asp-action="Index" class="btn-kita-outline">
+            Về trang chủ
+        </a>
+    </div>
+</div>
+
+@if (Model.PaymentMethod == "Banking")
+{
+    <div class="detail-card mt-4">
+        <h5 class="detail-section-title mb-3">Thông tin chuyển khoản</h5>
+
+        <div class="checkout-note-box">
+            <div><strong>Ngân hàng:</strong> BIDV</div>
+            <div><strong>Số tài khoản:</strong> 2562806660</div>
+            <div><strong>Chủ tài khoản:</strong> LO THI CHOAI</div>
+            <div><strong>Nội dung chuyển khoản:</strong> KITA-@Model.Id</div>
+            <div class="mt-2">📌 Vui lòng chuyển đúng số tiền và ghi đúng nội dung để shop xác nhận nhanh hơn.</div>
+            <div>📌 Sau khi nhận được tiền, shop sẽ cập nhật trạng thái thanh toán cho đơn hàng của bạn.</div>
+        </div>
+
+        <div class="text-center my-3">
+            <img src="/images/payment/qr-bank.png"
+                 alt="QR chuyển khoản"
+                 style="max-width:220px;border-radius:16px;border:1px solid #eadfd8;"
+                 onerror="this.style.display='none';" />
+        </div>
+    </div>
+}
+else
+{
+    <div class="detail-card mt-4">
+        <div class="checkout-note-box">
+            📌 Đơn hàng sẽ được xác nhận sớm. Bạn thanh toán khi nhận hàng.
+        </div>
+    </div>
+}
+
+<div class="detail-card mt-4">
+    <h5 class="detail-section-title mb-3">Chi tiết đơn hàng</h5>
+
+    @foreach (var item in details)
+    {
+        <div class="checkout-order-item">
+            <div class="checkout-order-left">
+                <div class="checkout-order-name">@item.ProductName</div>
+
+                @if (!string.IsNullOrWhiteSpace(item.SelectedColor))
+                {
+                    <div class="checkout-order-qty">Màu: @item.SelectedColor</div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(item.SelectedWeight))
+                {
+                    <div class="checkout-order-qty">Trọng lượng: @item.SelectedWeight</div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(item.SelectedDimension))
+                {
+                    <div class="checkout-order-qty">Kích thước: @item.SelectedDimension</div>
+                }
+
+                <div class="checkout-order-qty">Số lượng: @item.Quantity</div>
+            </div>
+            <div class="checkout-order-price">
+                @((item.Price * item.Quantity).ToString("N0"))₫
+            </div>
+        </div>
+    }
+
+    <hr />
+
+    <div class="summary-line">
+        <span>Tạm tính</span>
+        <strong>@Model.SubTotal.ToString("N0")₫</strong>
+    </div>
+
+    <div class="summary-line">
+        <span>Giảm giá</span>
+        <strong>- @Model.DiscountAmount.ToString("N0")₫</strong>
+    </div>
+
+    <div class="summary-line">
+        <span>Phí vận chuyển</span>
+        <strong>@Model.ShippingFee.ToString("N0")₫</strong>
+    </div>
+
+    <hr />
+
+    <div class="summary-line total-line">
+        <span>Tổng thanh toán</span>
+        <strong class="price-new">@Model.TotalMoney.ToString("N0")₫</strong>
+    </div>
+</div>

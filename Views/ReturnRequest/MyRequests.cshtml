@@ -1,0 +1,59 @@
+@model List<KitaShop.Models.ReturnRequest>
+
+@{
+    ViewData["Title"] = "Yêu cầu đổi trả của tôi";
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Hỗ trợ sau mua</div>
+        <h1 class="section-title">Yêu cầu đổi trả của tôi</h1>
+    </div>
+</div>
+
+<div class="return-card">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table align-middle return-table">
+                <thead>
+                    <tr>
+                        <th>Mã yêu cầu</th>
+                        <th>Mã đơn</th>
+                        <th>Loại yêu cầu</th>
+                        <th>Lý do</th>
+                        <th>Trạng thái</th>
+                        <th>Ngày gửi</th>
+                        <th>Ghi chú shop</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>#@item.Id</td>
+                            <td>#@item.OrderId</td>
+                            <td>@item.RequestType</td>
+                            <td>@item.Reason</td>
+                            <td>
+                                <span class="return-status">@item.Status</span>
+                            </td>
+                            <td>@item.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.AdminNote) ? "Chưa có" : item.AdminNote)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state compact">
+            <div class="empty-state-icon">↩</div>
+            <h5 class="empty-state-title">Chưa có yêu cầu đổi trả</h5>
+            <p class="empty-state-text">
+                Các yêu cầu đổi trả / hoàn tiền của bạn sẽ hiển thị tại đây.
+            </p>
+        </div>
+    }
+</div>

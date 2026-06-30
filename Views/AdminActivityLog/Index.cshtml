@@ -1,0 +1,114 @@
+@model List<KitaShop.Models.ActivityLog>
+
+@{
+    ViewData["Title"] = "Nhật ký hoạt động";
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị hệ thống</div>
+        <h1 class="section-title">Nhật ký hoạt động</h1>
+        <div class="section-desc">
+            Theo dõi thao tác của nhân viên và quản trị viên trong hệ thống.
+        </div>
+    </div>
+</div>
+
+<div class="detail-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Từ khóa</label>
+            <input type="text"
+                   name="keyword"
+                   value="@ViewBag.Keyword"
+                   class="form-control"
+                   placeholder="Tìm theo nhân viên hoặc nội dung..." />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Chức năng</label>
+            <select name="moduleName" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Quản lý sản phẩm">Quản lý sản phẩm</option>
+                <option value="Quản lý danh mục">Quản lý danh mục</option>
+                <option value="Quản lý đơn hàng">Quản lý đơn hàng</option>
+                <option value="Quản lý khuyến mãi">Quản lý khuyến mãi</option>
+                <option value="Quản lý tin tức">Quản lý tin tức</option>
+                <option value="Hỗ trợ khách hàng">Hỗ trợ khách hàng</option>
+                <option value="Quản lý tồn kho">Quản lý tồn kho</option>
+                <option value="Quản lý người dùng">Quản lý người dùng</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Hành động</label>
+            <select name="actionType" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Create">Thêm</option>
+                <option value="Update">Sửa</option>
+                <option value="Delete">Xóa</option>
+                <option value="Cancel">Hủy</option>
+                <option value="Lock">Khóa</option>
+                <option value="Unlock">Mở khóa</option>
+                <option value="UpdateStock">Cập nhật tồn kho</option>
+                <option value="Reply">Phản hồi</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn-kita w-100">
+                Lọc
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="detail-card">
+    @if (Model.Any())
+    {
+        <div class="table-responsive table-kita">
+            <table class="table align-middle mb-0 admin-table">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Người thực hiện</th>
+                        <th>Vai trò</th>
+                        <th>Chức năng</th>
+                        <th>Hành động</th>
+                        <th>Đối tượng</th>
+                        <th>Nội dung</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td>@log.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(log.Username ?? "Không xác định")</td>
+                            <td>@(log.Role ?? "Không rõ")</td>
+                            <td>@log.ModuleName</td>
+                            <td>@log.ActionType</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(log.EntityName))
+                                {
+                                    <span>@log.EntityName #@log.EntityId</span>
+                                }
+                            </td>
+                            <td>@log.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state compact">
+            <div class="empty-state-icon">📝</div>
+            <h5 class="empty-state-title">Chưa có nhật ký hoạt động</h5>
+            <p class="empty-state-text">
+                Các thao tác của nhân viên và quản trị viên sẽ hiển thị tại đây.
+            </p>
+        </div>
+    }
+</div>

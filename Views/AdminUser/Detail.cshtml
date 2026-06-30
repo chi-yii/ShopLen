@@ -1,0 +1,307 @@
+@model KitaShop.Models.User
+@{
+    ViewData["Title"] = "Chi tiết người dùng";
+    int totalOrders = ViewBag.TotalOrders ?? 0;
+    int totalReviews = ViewBag.TotalReviews ?? 0;
+
+    var userOrders = ViewBag.UserOrders as List<KitaShop.Models.Order>;
+    var userReviews = ViewBag.UserReviews as List<KitaShop.Models.Review>;
+
+    var avatarPath = string.IsNullOrWhiteSpace(Model.Avatar)
+        ? "/images/avatars/default-avatar.png"
+        : "/images/avatars/" + Model.Avatar;
+    string returnUrl = ViewBag.ReturnUrl ?? Url.Action("Index", "AdminUser");
+}
+
+<div class="section-heading mb-4">
+    <div>
+        <div class="section-eyebrow">Quản trị người dùng</div>
+        <h1 class="section-title">Chi tiết tài khoản</h1>
+        <div class="section-desc">Xem thông tin đầy đủ của người dùng trong hệ thống.</div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Edit"
+   asp-route-id="@Model.Id"
+   asp-route-returnUrl="@returnUrl"
+   class="btn-kita">
+            <i class="bi bi-pencil-square"></i>
+            Sửa tài khoản
+        </a>
+
+        <a href="@returnUrl" class="btn-soft">← Quay lại danh sách</a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success rounded-4">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-4">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="detail-card h-100">
+            <div class="text-center mb-4">
+                <img src="@avatarPath"
+                     alt="Ảnh đại diện"
+                     class="profile-avatar mb-3"
+                     onerror="this.onerror=null;this.src='/images/avatars/default-avatar.png';" />
+
+                <h3 class="fw-bold mb-1">@Model.FullName</h3>
+                <div class="text-muted">ID: #@Model.Id</div>
+            </div>
+
+            <p><strong>Username:</strong> @Model.Username</p>
+            <p><strong>Email:</strong> @Model.Email</p>
+            <p><strong>Số điện thoại:</strong> @Model.Phone</p>
+            <p><strong>Địa chỉ:</strong> @Model.Address</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.AddressDetail))
+            {
+                <p><strong>Địa chỉ chi tiết:</strong> @Model.AddressDetail</p>
+            }
+
+            <p>
+                <strong>Vai trò:</strong>
+                @if (Model.Role == "Admin")
+                {
+                    <span class="badge bg-danger">Admin</span>
+                }
+                else if (Model.Role == "Staff")
+                {
+                    <span class="badge bg-primary">Staff</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">User</span>
+                }
+            </p>
+
+            <p>
+                <strong>Trạng thái:</strong>
+                @if (Model.IsDeleted)
+                {
+                    <span class="badge bg-danger">Đã khóa</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">Hoạt động</span>
+                }
+            </p>
+
+            <p><strong>Ngày tạo:</strong> @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</p>
+
+            @if (Model.UpdatedDate != null)
+            {
+                <p><strong>Cập nhật gần nhất:</strong> @Model.UpdatedDate?.ToString("dd/MM/yyyy HH:mm")</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="detail-card mb-4">
+            <h5 class="fw-bold mb-3">Thống kê hoạt động</h5>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="admin-card">
+                        <div class="text-muted mb-2">Tổng đơn hàng</div>
+                        <div class="admin-stat">@totalOrders</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="admin-card">
+                        <div class="text-muted mb-2">Tổng đánh giá</div>
+                        <div class="admin-stat">@totalReviews</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h5 class="fw-bold mb-3">Thao tác quản trị</h5>
+
+            <a asp-action="Edit"
+   asp-route-id="@Model.Id"
+   asp-route-returnUrl="@returnUrl"
+   class="btn-kita">
+    <i class="bi bi-pencil-square"></i>
+    Sửa tài khoản
+</a>
+            @if (!Model.IsDeleted)
+            {
+                @if (Model.Role == "User")
+                {
+                    <form asp-action="Lock" asp-route-id="@Model.Id" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit"
+                                class="btn btn-outline-danger rounded-pill mb-2"
+                                onclick="return confirm('Bạn có chắc muốn khóa tài khoản này?')">
+                            Khóa tài khoản
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <button type="button"
+                            class="btn btn-outline-secondary rounded-pill mb-2"
+                            disabled>
+                        Không thể khóa tài khoản này
+                    </button>
+                }
+            }
+            else
+            {
+                <form asp-action="Unlock" asp-route-id="@Model.Id" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit"
+                            class="btn btn-outline-success rounded-pill mb-2">
+                        Mở khóa tài khoản
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="detail-card mt-4">
+    <h5 class="fw-bold mb-3">Đơn hàng đã mua</h5>
+
+    @if (userOrders != null && userOrders.Any())
+    {
+        <div class="table-responsive">
+            <table class="table align-middle admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Ngày đặt</th>
+                        <th>Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var order in userOrders)
+                    {
+                        var orderStatusText = order.OrderStatus switch
+                        {
+                            "Pending" => "Chờ xử lý",
+                            "Confirmed" => "Đã xác nhận",
+                            "Shipping" => "Đang giao",
+                            "Completed" => "Hoàn thành",
+                            "Cancelled" => "Đã hủy",
+                            _ => order.OrderStatus
+                        };
+
+                        var paymentStatusText = order.PaymentStatus switch
+                        {
+                            "Unpaid" => "Chưa thanh toán",
+                            "Paid" => "Đã thanh toán",
+                            "Refunded" => "Đã hoàn tiền",
+                            _ => order.PaymentStatus
+                        };
+
+                        <tr>
+                            <td><strong>#@order.Id</strong></td>
+                            <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@order.TotalMoney.ToString("N0")₫</td>
+                            <td>@paymentStatusText</td>
+                            <td>@orderStatusText</td>
+                            <td class="text-end">
+                                <a asp-controller="AdminOrder"
+                                   asp-action="Detail"
+                                   asp-route-id="@order.Id"
+                                   class="btn btn-sm btn-outline-primary rounded-pill">
+                                    Xem đơn
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state compact my-3">
+            <div class="empty-state-icon">🛒</div>
+            <div class="empty-state-title">Chưa có đơn hàng</div>
+            <div class="empty-state-text">
+                Người dùng này chưa phát sinh đơn hàng nào trong hệ thống.
+            </div>
+        </div>
+    }
+</div>
+
+<div class="detail-card mt-4">
+    <h5 class="fw-bold mb-3">Đánh giá của khách</h5>
+
+    @if (userReviews != null && userReviews.Any())
+    {
+        <div class="table-responsive">
+            <table class="table align-middle admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Số sao</th>
+                        <th>Nội dung đánh giá</th>
+                        <th>Ngày đánh giá</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var review in userReviews)
+                    {
+                        <tr>
+                            <td>
+                                @if (review.Product != null)
+                                {
+                                    <a asp-controller="AdminProduct"
+                                       asp-action="Detail"
+                                       asp-route-id="@review.ProductId"
+                                       class="fw-semibold text-decoration-none">
+                                        @review.Product.Name
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Sản phẩm không còn tồn tại</span>
+                                }
+                            </td>
+
+                            <td>
+                                <span class="badge bg-warning text-dark">
+                                    @review.Rating sao
+                                </span>
+                            </td>
+
+                            <td>@review.Comment</td>
+
+                            <td>@review.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state compact my-3">
+            <div class="empty-state-icon">⭐</div>
+            <div class="empty-state-title">Chưa có đánh giá</div>
+            <div class="empty-state-text">
+                Người dùng này chưa đánh giá sản phẩm nào.
+            </div>
+        </div>
+    }
+</div>
